@@ -92,3 +92,9 @@ create trigger trava_lancamentos before insert or update or delete on lancamento
 
 -- Localização (GPS) de cada registro: { entrada: {lat, lng, precisao, endereco, distancia_m, em}, saida: {...}, ... }
 alter table lancamentos add column if not exists localizacoes jsonb not null default '{}'::jsonb;
+
+-- Mantém o projeto ativo no plano gratuito: chamada a cada 3 dias pelo
+-- .github/workflows/manter-ativo.yml. Só devolve a hora atual, nenhum dado.
+create or replace function public.manter_ativo() returns timestamptz
+language sql stable set search_path = public as $$ select now() $$;
+grant execute on function public.manter_ativo() to anon;

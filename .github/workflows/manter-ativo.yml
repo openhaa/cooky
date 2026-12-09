@@ -1,0 +1,32 @@
+# Mantém o projeto do Supabase ativo.
+# No plano gratuito, o Supabase pausa projetos sem uso por 7 dias.
+# A cada 3 dias, esta tarefa chama a função manter_ativo() do banco
+# (ver banco/schema.sql), que só devolve a hora atual: nenhum dado é lido.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *" # a cada 3 dias, por volta das 9h de Brasília
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+permissions:
+  actions: write # para reativar este próprio agendamento (ver último passo)
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o banco do Supabase
+        run: |
+          curl -sf --retry 3 --retry-delay 10 -X POST \
+            "https://ouhefecaglmieotujaev.supabase.co/rest/v1/rpc/manter_ativo" \
+            -H "apikey: sb_publishable_WYU6jaM28_eW71KvSzzK6A_wWQMdB-V" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+
+      # O GitHub desliga agendamentos de repositórios sem commits há 60 dias.
+      # Reativar o workflow pela API evita que isso aconteça.
+      - name: Manter o agendamento ligado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/manter-ativo.yml/enable"
