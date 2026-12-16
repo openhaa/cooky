@@ -93,8 +93,43 @@ create trigger trava_lancamentos before insert or update or delete on lancamento
 -- Localização (GPS) de cada registro: { entrada: {lat, lng, precisao, endereco, distancia_m, em}, saida: {...}, ... }
 alter table lancamentos add column if not exists localizacoes jsonb not null default '{}'::jsonb;
 
--- Mantém o projeto ativo no plano gratuito: chamada a cada 3 dias pelo
--- .github/workflows/manter-ativo.yml. Só devolve a hora atual, nenhum dado.
-create or replace function public.manter_ativo() returns timestamptz
-language sql stable set search_path = public as $$ select now() $$;
+-- Mantém o projeto ativo no plano gratuito: o workflow
+-- .github/workflows/manter-ativo.yml roda 4 vezes ao dia e faz 10 chamadas
+-- por execução a manter_ativo(), que insere uma linha em keepalive
+-- (atividade real de escrita) e apaga linhas com mais de 30 dias.
+create table if not exists public.keepalive (
+  id bigint generated always as identity primary key,
+  ping_at timestamptz not null default now()
+);
+
+alter table public.keepalive enable row level security;
+
+drop policy if exists keepalive_insert_anon on public.keepalive;
+create policy keepalive_insert_anon
+  on public.keepalive
+  for insert
+  to anon
+  with check (true);
+
+drop policy if exists keepalive_select_anon on public.keepalive;
+create policy keepalive_select_anon
+  on public.keepalive
+  for select
+  to anon
+  using (true);
+
+create or replace function public.manter_ativo()
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.keepalive default values;
+  delete from public.keepalive
+   where ping_at < now() - interval '30 days';
+  return now();
+end;
+$$;
+
 grant execute on function public.manter_ativo() to anon;
