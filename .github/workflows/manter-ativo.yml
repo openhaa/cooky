@@ -1,12 +1,15 @@
 # Mantém o projeto do Supabase ativo.
-# No plano gratuito, o Supabase pausa projetos sem uso por 7 dias.
-# A cada 3 dias, esta tarefa chama a função manter_ativo() do banco
-# (ver banco/schema.sql), que só devolve a hora atual: nenhum dado é lido.
+# No plano gratuito, o Supabase pausa projetos com pouca atividade
+# de banco de dados ao longo da semana. Por isso esta tarefa roda
+# 4 vezes ao dia e faz 10 chamadas por execução à função
+# manter_ativo() do banco, que insere uma linha em public.keepalive
+# (atividade real de escrita) e apaga linhas com mais de 30 dias.
+
 name: Manter Supabase ativo
 
 on:
   schedule:
-    - cron: "17 12 */3 * *" # a cada 3 dias, por volta das 9h de Brasília
+    - cron: "17 3,9,15,21 * * *" # 4 vezes ao dia (00:17, 06:17, 12:17 e 18:17 de Brasília)
   workflow_dispatch: # permite rodar manualmente pela aba Actions
 
 permissions:
@@ -18,11 +21,16 @@ jobs:
     steps:
       - name: Chamar o banco do Supabase
         run: |
-          curl -sf --retry 3 --retry-delay 10 -X POST \
-            "https://ouhefecaglmieotujaev.supabase.co/rest/v1/rpc/manter_ativo" \
-            -H "apikey: sb_publishable_WYU6jaM28_eW71KvSzzK6A_wWQMdB-V" \
-            -H "Content-Type: application/json" \
-            -d '{}'
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            echo "Chamada $i de 10"
+            curl -sf --retry 3 --retry-delay 10 -X POST \
+              "https://ouhefecaglmieotujaev.supabase.co/rest/v1/rpc/manter_ativo" \
+              -H "apikey: sb_publishable_WYU6jaM28_eW71KvSzzK6A_wWQMdB-V" \
+              -H "Content-Type: application/json" \
+              -d '{}'
+            echo
+            if [ "$i" -lt 10 ]; then sleep 5; fi
+          done
 
       # O GitHub desliga agendamentos de repositórios sem commits há 60 dias.
       # Reativar o workflow pela API evita que isso aconteça.
