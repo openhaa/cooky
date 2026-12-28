@@ -98,6 +98,9 @@ h3 { font-size: 1rem; color: var(--texto-2); font-weight: 600; }
 .menu-mais a svg { width: 22px; height: 22px; color: var(--jeans-texto); }
 .menu-mais a.ativa { background: var(--roxo-real); }
 
+.menu-telas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.menu-telas label { min-height: 44px; cursor: pointer; }
+
 @media (min-width: 900px) {
   .casca { grid-template-columns: 240px minmax(0, 1fr); }
   .abas { display: none; }
