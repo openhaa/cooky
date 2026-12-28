@@ -14,7 +14,7 @@ if (!modoLocal) {
   });
 }
 
-const TABELAS = ['lancamentos', 'despesas', 'fechamentos'];
+const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'orcamentos'];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 
 // ---------- modo local ----------
@@ -92,6 +92,17 @@ export async function carregarTudo() {
   return { lancamentos: l.data.map(limpa), despesas: d.data, fechamentos: f.data, config: mesclaConfig(c.data?.dados) };
 }
 
+/** Orçamentos ficam à parte: se a tabela ainda não existe no banco, o resto do site segue funcionando. */
+export async function carregarOrcamentos() {
+  if (modoLocal) return { orcamentos: lerLocal().orcamentos || [], semOrcamentos: false };
+  const { data, error } = await comPrazo(sb.from('orcamentos').select('*').order('criado_em'));
+  if (error) {
+    if (['42P01', 'PGRST205'].includes(error.code)) return { orcamentos: [], semOrcamentos: true };
+    throw traduzErro(error);
+  }
+  return { orcamentos: data.map((o) => ({ ...o, valor: Number(o.valor) })), semOrcamentos: false };
+}
+
 // ---------- gravação ----------
 export async function salvar(tabela, registro) {
   const agora = new Date().toISOString();
@@ -105,6 +116,7 @@ export async function salvar(tabela, registro) {
       gravarLocal(d); return novo;
     }
     const novo = { ...registro, id: uid(), criado_em: agora, criado_por: 'modo local' };
+    if (tabela === 'orcamentos') novo.numero = Math.max(0, ...lista.map((x) => x.numero || 0)) + 1; // no banco, a numeração é automática
     lista.push(novo); gravarLocal(d); return novo;
   }
   const r = { ...registro };

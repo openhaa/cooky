@@ -18,6 +18,7 @@ Site (PWA) para lançar as horas de trabalho da Chef Lenita pelo iPhone ou compu
 
 - `index.html`, `styles.css`, `js/` – o site (JavaScript puro, sem etapa de build).
 - `js/regras.js` – regras do contrato (testes em `tests/regras.test.mjs`, rodar com `node tests/regras.test.mjs`).
+- `js/precificacao.js`, `js/orcamentos.js`, `js/nota-orcamento.js` – central de orçamentos: cálculo do preço justo, telas e dados da proposta e da nota (testes em `tests/precificacao.test.mjs`). Tabela em `banco/orcamentos.sql`.
 - `config.js` – URL e chave pública (anon) do Supabase. Vazio = modo local (dados só no aparelho).
 - `banco/schema.sql` – tabelas e regras de segurança.
 - `vendor/` – bibliotecas (supabase-js, jsPDF, SheetJS) copiadas para o site não depender de CDN.

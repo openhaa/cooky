@@ -1,6 +1,7 @@
 import * as R from './regras.js';
 import * as D from './dados.js';
 import * as P from './relatorio.js';
+import { prepararOrcamentos, telaOrcamentos, ligarOrcamentos } from './orcamentos.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
@@ -15,13 +16,14 @@ const ICONES = {
   inicio: ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   horas: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   reembolsos: ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  orcamentos: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h3.5"/>'),
   fechamento: ic('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14l2 2 4-4"/>'),
   ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   mais: ic('<path d="M12 5v14M5 12h14"/>'),
   pino: ic('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
-const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['ajustes', 'Ajustes']];
+const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['orcamentos', 'Orçamentos'], ['ajustes', 'Ajustes']];
 
 // ---------- utilidades de tela ----------
 let timerAviso;
@@ -67,8 +69,8 @@ async function carregaPdf() { await carregaScript('vendor/jspdf.umd.min.js'); aw
 
 // ---------- dados ----------
 async function recarregar() {
-  const d = await D.carregarTudo();
-  Object.assign(E, d);
+  const [d, o] = await Promise.all([D.carregarTudo(), D.carregarOrcamentos()]);
+  Object.assign(E, d, o);
 }
 const fechamentoDe = (ref) => E.fechamentos.find((f) => f.referencia === ref);
 const periodoFechado = (data) => fechamentoDe(R.periodoDe(data, E.config).referencia);
@@ -101,7 +103,7 @@ function casca(conteudo, rota) {
 
 async function render() {
   const rota = rotaAtual();
-  const telas = { inicio: telaInicio, horas: telaHoras, reembolsos: telaReembolsos, fechamento: telaFechamento, ajustes: telaAjustes };
+  const telas = { inicio: telaInicio, horas: telaHoras, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, ajustes: telaAjustes };
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
   ligar[rota.nome]?.(rota.arg);
@@ -734,6 +736,9 @@ ligar.ajustes = () => {
   const ts = $('#trocaSenha'); if (ts) ts.onclick = () => formNovaSenha();
 };
 
+ligar.orcamentos = ligarOrcamentos;
+prepararOrcamentos({ E, D, $, app, esc, aviso, tenta, confirmar, copiar, carregaPdf, recarregar, render, ICONES });
+
 function horaDeCelula(v) {
   if (v == null || v === '') return null;
   if (v instanceof Date) return `${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
@@ -787,6 +792,7 @@ async function exportar() {
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(lanc), 'Lançamentos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.despesas.map((x) => ({ Data: R.dataBR(x.data), Tipo: x.tipo, Descrição: x.descricao, Valor: Number(x.valor) }))), 'Reembolsos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.fechamentos.map((f) => ({ Período: f.referencia, Início: R.dataBR(f.inicio), Fim: R.dataBR(f.fim), Horas: R.minParaHHMM(f.minutos || 0), 'Valor da nota': Number(f.valor_nota), Situação: nomeEtapa(f.status), 'Nº NFS-e': f.nfse_numero || '', 'Pago em': R.dataBR(f.pago_em) }))), 'Fechamentos');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.orcamentos.map((o) => ({ Número: o.numero, Cliente: o.cliente?.nome || '', 'CPF/CNPJ': o.cliente?.documento || '', Tipo: o.tipo, Data: R.dataBR(o.data_servico), Valor: o.valor, Situação: o.status, 'Nº da nota': o.nota_numero || '', 'Pago em': R.dataBR(o.pago_em) }))), 'Orçamentos');
     X.writeFile(wb, `Horas Chef Lenita - copia ${R.hojeLocal()}.xlsx`);
   });
 }
