@@ -1,8 +1,8 @@
-# Horas · Chef Lenita
+# cooky · Chef Lenita Nogueira
 
-Site (PWA) para lançar as horas de trabalho da Chef Lenita pelo iPhone ou computador e, no fim de cada período, gerar o relatório em PDF, o e-mail para a contratante e os dados da NFS-e (emitida à parte no Emissor Nacional do MEI).
+Gestão e controle de cozinha da Chef Lenita. Hoje: site (PWA) para lançar as horas de trabalho da Chef Lenita pelo iPhone ou computador e, no fim de cada período, gerar o relatório em PDF, o e-mail para a contratante e os dados da NFS-e (emitida à parte no Emissor Nacional do MEI).
 
-- Endereço: https://horas.ynfra.pro
+- Endereço: https://cooky.ynfra.pro
 - Hospedagem: GitHub Pages (gratuito). Dados: Supabase (gratuito), com login só para André e Lenita.
 - Não depende do Claude para funcionar.
 
@@ -21,18 +21,19 @@ Site (PWA) para lançar as horas de trabalho da Chef Lenita pelo iPhone ou compu
 - `js/pratos.js`, `js/receitas.js`, `receitas.css` – livro de receitas: acervo de ideias e tela (testes em `tests/pratos.test.mjs`).
 - `config.js` – URL e chave pública (anon) do Supabase. Vazio = modo local (dados só no aparelho).
 - `banco/schema.sql` – tabelas e regras de segurança. `banco/receitas.sql` – tabela do livro de receitas (rodar depois do schema).
-- `vendor/` – bibliotecas (supabase-js, jsPDF, SheetJS) copiadas para o site não depender de CDN.
+- `assets/` – logos do cooky e da Lenita e ícones. Cores e fontes da marca: variáveis no topo de `styles.css`.
+- `vendor/` – bibliotecas (supabase-js, jsPDF, SheetJS) e fontes copiadas para o site não depender de CDN.
 
 Dados pessoais (CPF, CNPJ, endereços) não ficam no código: são salvos no banco, na tela Ajustes.
 
 ## Configuração (uma vez)
 
 1. **Supabase**: criar projeto gratuito → SQL Editor → rodar `banco/schema.sql` e depois o `dados-iniciais.sql` (fornecido à parte, com os dados pessoais).
-2. **Usuários**: Authentication → Users → Add user (e-mail + senha, marcar “Auto Confirm”) para André e Lenita. Em Authentication → Sign In / Providers, desligar “Allow new users to sign up”. Em Authentication → URL Configuration, colocar `https://horas.ynfra.pro` como Site URL.
+2. **Usuários**: Authentication → Users → Add user (e-mail + senha, marcar “Auto Confirm”) para André e Lenita. Em Authentication → Sign In / Providers, desligar “Allow new users to sign up”. Em Authentication → URL Configuration, colocar `https://cooky.ynfra.pro` como Site URL.
 3. **config.js**: colar Project URL e anon public key (Project Settings → API).
-4. **GitHub Pages**: Settings → Pages → Deploy from branch `main` / root. Custom domain: `horas.ynfra.pro`, marcar “Enforce HTTPS”.
-5. **DNS** (ynfra.pro): registro `CNAME` com nome `horas` apontando para `openhaa.github.io`.
+4. **GitHub Pages**: Settings → Pages → Deploy from branch `main` / root. Custom domain: `cooky.ynfra.pro`, marcar “Enforce HTTPS”.
+5. **DNS** (ynfra.pro): registro `CNAME` com nome `cooky` apontando para `openhaa.github.io`.
 
 ## Instalar no iPhone
 
-Abrir https://horas.ynfra.pro no Safari → Compartilhar → “Adicionar à Tela de Início”.
+Abrir https://cooky.ynfra.pro no Safari → Compartilhar → “Adicionar à Tela de Início”.
