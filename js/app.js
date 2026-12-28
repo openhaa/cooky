@@ -39,6 +39,15 @@ const ICONES = {
 const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['pagina', 'Página da Chef'], ['ajustes', 'Ajustes']];
 // No celular cabem 5 itens. Com mais abas que isso, a barra mostra estas e junta as demais em "Mais".
 const ABAS_CELULAR = ['inicio', 'horas', 'receitas', 'orcamentos'];
+// Telas escondidas em Ajustes saem só do menu: os dados ficam e os atalhos entre telas continuam abrindo.
+const SEMPRE_NO_MENU = ['inicio', 'ajustes'];
+const abasVisiveis = () => ABAS.filter(([id]) => SEMPRE_NO_MENU.includes(id) || !(E.config.menuOcultas || []).includes(id));
+function abasDaBarra() {
+  const vis = abasVisiveis().map(([id]) => id);
+  if (vis.length <= 5) return abasVisiveis();
+  const quatro = [...ABAS_CELULAR.filter((id) => vis.includes(id)), ...vis.filter((id) => !ABAS_CELULAR.includes(id) && id !== 'ajustes')].slice(0, 4);
+  return ABAS.filter(([id]) => quatro.includes(id));
+}
 
 // ---------- utilidades de tela ----------
 let timerAviso;
@@ -107,11 +116,10 @@ function rotaAtual() {
 }
 function casca(conteudo, rota) {
   const item = ([id, nome]) => `<a href="#${id}" class="${rota === id ? 'ativa' : ''}" ${rota === id ? 'aria-current="page"' : ''}>${ICONES[id]}<span>${nome}</span></a>`;
-  const cabeTudo = ABAS.length <= 5;
-  const naBarra = cabeTudo ? ABAS : ABAS.filter(([id]) => ABAS_CELULAR.includes(id));
-  const mais = cabeTudo ? '' : `<button type="button" id="abrirMais" aria-haspopup="dialog" class="${naBarra.some(([id]) => id === rota) ? '' : 'ativa'}">${ICONES.menu}<span>Mais</span></button>`;
+  const visiveis = abasVisiveis(), naBarra = abasDaBarra(), cabeTudo = naBarra.length === visiveis.length;
+  const mais = cabeTudo ? '' : `<button type="button" id="abrirMais" aria-haspopup="dialog" class="${!naBarra.some(([id]) => id === rota) && visiveis.some(([id]) => id === rota) ? 'ativa' : ''}">${ICONES.menu}<span>Mais</span></button>`;
   return `<div class="casca">
-    <nav class="lateral" aria-label="Menu"><a class="logo" href="#inicio"><img src="assets/cooky-logo.png" alt="cooky by Chef Lenita Nogueira"></a>${ABAS.map(item).join('')}
+    <nav class="lateral" aria-label="Menu"><a class="logo" href="#inicio"><img src="assets/cooky-logo.png" alt="cooky by Chef Lenita Nogueira"></a>${visiveis.map(item).join('')}
       <div class="rodape">${esc(E.usuario?.email || '')}</div></nav>
     <main class="principal">
       <header class="topo"><img class="marca" src="assets/cooky-horizontal.png" alt="cooky">
@@ -123,11 +131,18 @@ function casca(conteudo, rota) {
   </div>`;
 }
 function abrirMais(rota) {
-  const resto = ABAS.filter(([id]) => !ABAS_CELULAR.includes(id));
+  const barra = abasDaBarra().map(([id]) => id), resto = abasVisiveis().filter(([id]) => !barra.includes(id));
   abrirDialogo(`<h2>Mais</h2><nav class="menu-mais">${resto.map(([id, nome]) => `<a href="#${id}" class="${rota === id ? 'ativa' : ''}">${ICONES[id]}<span>${nome}</span></a>`).join('')}</nav>
     <div class="acoes"><button class="btn fantasma" data-fechar>Fechar</button></div>`, (d) => {
     d.querySelectorAll('.menu-mais a, [data-fechar]').forEach((el) => el.addEventListener('click', fecharDialogo));
   });
+}
+
+/** Refaz só os menus, sem mexer no resto da tela (os campos de Ajustes podem estar pela metade). */
+function atualizaMenus(rota) {
+  const novo = document.createElement('div'); novo.innerHTML = casca('', rota);
+  for (const s of ['nav.lateral', 'nav.abas']) $(s, app)?.replaceWith($(s, novo));
+  const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota);
 }
 
 async function render() {
@@ -688,6 +703,10 @@ const campo = (rot, nome, val, tipo = 'text', extra = '') => `<label class="camp
 function telaAjustes() {
   const c = E.config, k = c.contratada, t = c.contratante;
   return `<h1 style="margin-bottom:14px">Ajustes</h1>
+  <section class="cartao pilha" id="menuTelas"><h2>Funções no menu</h2>
+    <p class="fraco" style="margin:0">Desmarque o que não for usar. A função some do menu, para vocês dois, mas nada é apagado: é só marcar para voltar.</p>
+    <div class="menu-telas">${ABAS.filter(([id]) => !SEMPRE_NO_MENU.includes(id)).map(([id, nome]) => `<label class="orc-marca"><input type="checkbox" value="${id}" ${(c.menuOcultas || []).includes(id) ? '' : 'checked'}> <span>${nome}</span></label>`).join('')}</div>
+  </section>
   <form id="fcfg">
     <section class="cartao pilha"><h2>Contrato</h2>
       <div class="grade-2">${campo('Valor da hora (R$)', 'valorHora', String(c.valorHora).replace('.', ','), 'text', 'inputmode="decimal"')}
@@ -771,6 +790,17 @@ ligar.ajustes = () => {
   };
   $('#arqXlsx').onchange = (e) => importarPlanilha(e.target.files[0]);
   $('#exportar').onclick = exportar;
+  // Grava a cada toque, um por vez, sempre a partir da configuração mais nova do banco.
+  let fila = Promise.resolve();
+  app.querySelectorAll('#menuTelas input').forEach((b) => { b.onchange = () => {
+    const nome = b.nextElementSibling.textContent, esconde = !b.checked;
+    fila = fila.then(() => tenta(async () => {
+      await recarregar();
+      const cfg = structuredClone(E.config), ocultas = (cfg.menuOcultas || []).filter((x) => x !== b.value);
+      cfg.menuOcultas = esconde ? [...ocultas, b.value] : ocultas;
+      await D.salvarConfig(cfg); E.config = cfg; if (rotaAtual().nome === 'ajustes') atualizaMenus('ajustes');
+    }, `${nome}: ${esconde ? 'fora do menu' : 'de volta ao menu'}`)).catch(() => { b.checked = esconde; });
+  }; });
   $('#tutLigado').onchange = (e) => { tutorial.liga(e.target.checked); aviso(e.target.checked ? 'Explicações ligadas' : 'Explicações desligadas'); };
   $('#tutDeNovo').onclick = () => { tutorial.recomeca(); location.hash = '#inicio'; };
   const s = $('#sair'); if (s) s.onclick = async () => { await D.sair(); location.reload(); };

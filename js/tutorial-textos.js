@@ -25,7 +25,7 @@ export const GUIAS = {
     { alvo: 'secao:trimestre', titulo: 'Horas do trimestre', texto: 'A cada três meses, as horas que passarem do limite do contrato são pagas a mais. A barra mostra quanto falta.' },
     { alvo: 'nav.abas', titulo: 'Trocar de tela', texto: 'Toque em um destes desenhos para mudar de tela. Início traz você de volta para cá.' },
     { alvo: 'nav.lateral', titulo: 'Trocar de tela', texto: 'Clique em um destes nomes para mudar de tela. Início traz você de volta para cá.' },
-    { alvo: '#abrirMais', toque: true, titulo: 'O resto fica em Mais', texto: 'Agenda, clientes, financeiro, reembolsos, fechamento, página da Chef e ajustes estão aqui dentro.' },
+    { alvo: '#abrirMais', toque: true, titulo: 'O resto fica em Mais', texto: 'As telas que não cabem na barra estão aqui dentro, junto com os Ajustes.' },
     { alvo: '#comoUsar', toque: true, titulo: 'Ficou em dúvida?', texto: 'Toque em Como usar, em qualquer tela, para ver a explicação dela de novo. Pode ver quantas vezes quiser.' },
   ] },
   'ponto-aberto': { exige: '[data-ponto="encerrar"]', passos: [
@@ -244,6 +244,7 @@ export const GUIAS = {
 
   // ---------- ajustes ----------
   ajustes: { exige: '#fcfg', passos: [
+    { alvo: '#menuTelas', titulo: 'Menu mais simples', texto: 'Desmarque o que você não usa e ele some do menu. Nada é apagado: marque de novo e ele volta.' },
     { alvo: 'secao:Contrato', titulo: 'Os números do contrato', texto: 'Já estão certos e entram em todas as contas. Só mude se o contrato mudar.' },
     { alvo: '#usarLocal', titulo: 'Onde fica o trabalho', texto: 'Toque uma vez, estando na casa da contratante. Assim o cooky sabe quando você está no local principal.' },
     { alvo: ['secao:Lenita (prestadora)', 'secao:Contratante (tomadora)'], titulo: 'Dados para a nota', texto: 'Seus dados e os da contratante. Eles vão para o relatório e para a nota.' },
