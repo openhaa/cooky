@@ -20,8 +20,10 @@ Gestão e controle de cozinha da Chef Lenita. Hoje: site (PWA) para lançar as h
 - `js/regras.js` – regras do contrato (testes em `tests/regras.test.mjs`, rodar com `node tests/regras.test.mjs`).
 - `js/precificacao.js`, `js/orcamentos.js`, `js/nota-orcamento.js` – central de orçamentos: cálculo do preço justo, telas e dados da proposta e da nota (testes em `tests/precificacao.test.mjs`). Tabela em `banco/orcamentos.sql`.
 - `js/pratos.js`, `js/receitas.js`, `receitas.css` – livro de receitas: acervo de ideias e tela (testes em `tests/pratos.test.mjs`).
+- `js/cozinha.js` – regras da agenda, lista de compras, alergias, roteiro, pacotes e recebimentos (testes em `tests/cozinha.test.mjs`). Telas em `js/agenda.js`, `js/clientes.js`, `js/financeiro.js` e `js/pagina.js`; estilo em `trabalhos.css`.
+- `cardapio.html` e `chef.html` – páginas abertas, sem login: o cliente aprova o cardápio pelo link, e a página pública da Chef. Usam só as funções liberadas em `banco/trabalhos.sql` (`js/publico.js`).
 - `config.js` – URL e chave pública (anon) do Supabase. Vazio = modo local (dados só no aparelho).
-- `banco/schema.sql` – tabelas e regras de segurança. `banco/receitas.sql` – tabela do livro de receitas (rodar depois do schema).
+- `banco/schema.sql` – tabelas e regras de segurança. `banco/receitas.sql` – tabela do livro de receitas (rodar depois do schema). `banco/trabalhos.sql` – clientes, agenda, pacotes, cardápios e página da Chef (rodar por último, depois de `receitas.sql` e `orcamentos.sql`).
 - `assets/` – logos do cooky e da Lenita e ícones. Cores e fontes da marca: variáveis no topo de `styles.css`.
 - `vendor/` – bibliotecas (supabase-js, jsPDF, SheetJS) e fontes copiadas para o site não depender de CDN.
 
