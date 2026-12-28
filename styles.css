@@ -55,7 +55,7 @@ h3 { font-size: 1rem; color: var(--texto-2); font-weight: 600; }
 
 .abas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: rgba(20, 13, 27, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--borda);
   padding: 6px 4px calc(6px + var(--seguro-baixo));
