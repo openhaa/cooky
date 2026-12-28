@@ -1,0 +1,20 @@
+/* Central de orçamentos (usa as variáveis e componentes de styles.css) */
+.orc-tipos { display: flex; flex-wrap: wrap; gap: 8px; }
+.orc-tipos input { position: absolute; opacity: 0; width: 1px; min-height: 1px; height: 1px; padding: 0; }
+.orc-tipos span { display: block; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo-2); color: var(--texto-2); cursor: pointer; font-size: .9rem; }
+.orc-tipos input:checked + span { background: var(--superficie-2); border-color: var(--lilas-forte); color: var(--texto); }
+.orc-tipos input:focus-visible + span { box-shadow: 0 0 0 3px rgba(180, 138, 224, .35); }
+.orc-preco { font-size: 2.4rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.orc-marca { display: flex; align-items: center; gap: 10px; }
+.orc-marca input { width: 22px; min-height: 22px; }
+.orc-valores { display: grid; gap: 14px; }
+.orc-grade .grade-2 > .campo { display: flex; flex-direction: column; }
+.orc-grade .grade-2 > .campo > span { flex: 1; display: flex; align-items: flex-end; }
+#resultado .metrica .valor { font-size: 1.15rem; }
+#resultado .faixa { margin-bottom: 10px; }
+@media (min-width: 620px) { .orc-valores { grid-template-columns: 1fr 1fr; } }
+/* Preço sempre à vista enquanto preenche */
+.orc-barra { position: sticky; bottom: calc(84px + var(--seguro-baixo)); z-index: 10; display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+  padding: 10px 16px; border-radius: 14px; border: 1px solid var(--lilas-forte); background: var(--superficie-2); color: var(--texto); text-decoration: none; box-shadow: var(--sombra); }
+.orc-barra b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) { .orc-barra { bottom: 16px; } }

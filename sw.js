@@ -1,9 +1,12 @@
 // Cache do "esqueleto" do site para abrir rápido e funcionar com internet fraca.
 // Os dados vêm sempre do Supabase (rede); só os arquivos do site ficam em cache.
-const VERSAO = 'cooky-v2';
+const VERSAO = 'cooky-v4';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/regras.js', 'js/dados.js', 'js/relatorio.js',
   'receitas.css', 'js/receitas.js', 'js/pratos.js',
+  'orcamentos.css', 'js/orcamentos.js', 'js/precificacao.js', 'js/nota-orcamento.js',
+  'trabalhos.css', 'js/cozinha.js', 'js/clientes.js', 'js/agenda.js', 'js/financeiro.js', 'js/pagina.js',
+  'publico.css', 'js/publico.js', 'chef.html', 'js/chef.js', 'cardapio.html', 'js/cardapio.js',
   'vendor/supabase.js', 'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js',
   'assets/cooky-logo.png', 'assets/cooky-horizontal.png', 'assets/lenita-monograma.png', 'assets/lenita-logo.png', 'assets/lenita-ilustracao.png',
   'assets/icon-192.png', 'assets/apple-touch-icon.png', 'favicon.ico',

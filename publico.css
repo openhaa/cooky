@@ -1,0 +1,42 @@
+/* Páginas abertas ao cliente: cardapio.html e chef.html. Cores e fontes vêm de styles.css. */
+.publico header { text-align: center; padding: calc(24px + var(--seguro-topo)) 16px 8px; }
+.publico header img { height: 96px; width: auto; }
+.publico main { max-width: 620px; margin: 0 auto; padding: 16px 16px calc(48px + var(--seguro-baixo)); }
+.publico.chef main { max-width: 960px; }
+.publico h1 { font-size: 2rem; margin-bottom: 6px; text-wrap: balance; }
+.publico p { overflow-wrap: anywhere; }
+.publico .centro { text-align: center; }
+.publico .btn { background: var(--grad-acao); border-color: transparent; color: #fff; }
+.publico .btn.claro { background: var(--superficie-2); border-color: var(--borda); }
+.publico form > .btn { width: 100%; margin: 6px 0 14px; }
+.publico fieldset { margin: 0 0 14px; min-width: 0; }
+.publico fieldset legend { float: left; width: 100%; font-weight: 600; font-size: 1.1rem; padding: 0; }
+.publico fieldset legend + * { clear: both; }
+.publico fieldset p { margin: 4px 0 0; }
+.escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; }
+.escolha label { position: relative; }
+.escolha input { position: absolute; opacity: 0; inset: 0; min-height: 0; }
+.escolha span { display: grid; place-items: center; min-height: 46px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo-2); cursor: pointer; }
+.escolha input:checked + span { background: var(--jeans); border-color: var(--jeans-claro); font-weight: 600; }
+.escolha input:focus-visible + span { outline: 2px solid var(--jeans-texto); outline-offset: 2px; }
+.publico .campo { margin-top: 12px; }
+.publico .erro { color: var(--erro); }
+.publico .erro:empty { display: none; }
+.publico .prato + .prato { border-top: 1px solid var(--borda); margin-top: 10px; padding-top: 10px; }
+.publico .prato p { margin: 2px 0 0; }
+.publico.chef section { margin-bottom: 44px; }
+.publico.chef h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 0; }
+.publico.chef h2 { font-size: 1.6rem; margin-bottom: 14px; }
+.abertura { text-align: center; max-width: 620px; margin-inline: auto; }
+.abertura .detalhe { margin: 4px 0 18px; font-size: 1.5rem; }
+.abertura .botoes, .publico .centro .botoes { justify-content: center; margin-top: 20px; }
+.servicos { list-style: none; margin: 0; padding: 0; }
+.servicos li { padding: 12px 0; border-bottom: 1px solid var(--borda); font-size: 1.05rem; }
+.galeria { columns: 2 220px; column-gap: 12px; }
+.galeria figure { margin: 0 0 12px; break-inside: avoid; }
+.galeria img { width: 100%; display: block; border-radius: 14px; }
+.galeria figcaption { font-size: .85rem; color: var(--texto-2); padding-top: 4px; }
+.cardapios { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.cardapios .cartao { margin: 0; }
+.cardapios h3 { font-family: var(--fonte-titulo); color: var(--texto); font-size: 1.15rem; margin-bottom: 8px; }
+.cardapios p { margin: 6px 0; color: var(--texto-2); }

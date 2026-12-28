@@ -1,0 +1,41 @@
+/* Clientes, agenda, financeiro e página da Chef. Cores e fontes vêm de styles.css; .chip vem de receitas.css. */
+.trab-selos { display: flex; flex-wrap: wrap; gap: 6px; }
+.trab-selos:not(:empty) { margin-top: 4px; }
+.lista .trab-selos .selo { white-space: normal; }
+.tabela-dados.trab-ficha td:first-child { width: 34%; padding-right: 12px; }
+.tabela-dados.trab-ficha td.trab-texto { white-space: pre-wrap; text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.trab-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 6px 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.trab-linha small, .trab-check small, .trab-roteiro small { display: block; font-weight: 400; }
+.lista.trab-pratos li { display: block; padding: 6px 0; }
+.trab-pacote + .trab-pacote { margin-top: 14px; }
+.trab-abas { margin-bottom: 14px; }
+.trab-mes { margin-top: 16px; }
+.trab-mes h3, .trab-mesnome::first-letter { text-transform: capitalize; }
+.trab-setor { margin: 16px 0 0; color: var(--jeans-texto); }
+.trab-setor:first-child { margin-top: 0; }
+.lista li.trab-check { grid-template-columns: 1fr auto; padding: 4px 0; }
+.trab-check label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; min-width: 0; }
+.trab-check input { width: 22px; min-height: 22px; height: 22px; flex: none; accent-color: var(--roxo-vibrante); }
+.trab-check input:checked + span { color: var(--texto-3); text-decoration: line-through; }
+.trab-check b { margin-left: 4px; }
+.trab-roteiro { list-style: none; margin: 0; padding: 0; }
+.trab-roteiro li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 0 0 16px; }
+.trab-roteiro li > div { border-left: 2px solid var(--jeans); padding-left: 14px; }
+.trab-roteiro li > b { color: var(--jeans-texto); }
+.trab-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.trab-cal small { color: var(--texto-3); }
+.trab-cal button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 4px 0; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+.trab-cal button:hover { background: var(--superficie-2); }
+.trab-cal button b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.trab-cal .cheio { background: var(--roxo-real); }
+.trab-cal .hoje { border-color: var(--jeans-claro); }
+.trab-cal .feriado b, .trab-legenda .fer { color: var(--alerta); }
+.trab-cal .pontos { display: flex; gap: 3px; height: 6px; }
+.trab-cal .pontos i, .trab-legenda i { width: 6px; height: 6px; border-radius: 50%; background: var(--lilas); display: inline-block; }
+.trab-cal .pontos i.ct, .trab-legenda i.ct { background: var(--jeans-claro); }
+.trab-legenda { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 0; }
+.trab-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.trab-fotos figure { margin: 0; }
+.trab-fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; }
+.trab-fotos figcaption { display: flex; gap: 6px; margin-top: 6px; }
+.orc-sinal { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
