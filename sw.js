@@ -1,10 +1,13 @@
 // Cache do "esqueleto" do site para abrir rápido e funcionar com internet fraca.
 // Os dados vêm sempre do Supabase (rede); só os arquivos do site ficam em cache.
-const VERSAO = 'horas-v10';
+const VERSAO = 'cooky-v1';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/regras.js', 'js/dados.js', 'js/relatorio.js',
   'vendor/supabase.js', 'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js',
-  'assets/logo-lilas.png', 'assets/logo-roxo.png', 'assets/icon-192.png', 'assets/apple-touch-icon.png'];
+  'assets/cooky-logo.png', 'assets/cooky-horizontal.png', 'assets/lenita-monograma.png', 'assets/lenita-logo.png', 'assets/lenita-ilustracao.png',
+  'assets/icon-192.png', 'assets/apple-touch-icon.png', 'favicon.ico',
+  'vendor/fontes/playfair-display-latin-wght-normal.woff2', 'vendor/fontes/plus-jakarta-sans-latin-wght-normal.woff2',
+  'vendor/fontes/cormorant-garamond-latin-wght-italic.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
