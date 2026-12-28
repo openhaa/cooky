@@ -77,11 +77,11 @@ const PASSOS_SERVICO = [
   'Confira o resumo, toque em <b>Emitir</b>, baixe o PDF e salve o número aqui embaixo.',
 ];
 const PASSOS_PRODUTO = [
-  '<b>Só na primeira vez:</b> confirme com um contador se o MEI tem a atividade de marmitas (para empresas, CNAE 5620-1/01) e se tem <b>inscrição estadual</b> e <b>credenciamento para NF-e</b> na Secretaria da Fazenda de SP.',
-  'Pergunte também se o aplicativo gratuito <b>Nota Fiscal Fácil</b> já atende MEI em SP. Se não atender, é preciso um emissor de NF-e com certificado digital.',
-  'No emissor, crie uma <b>NF-e (modelo 55)</b> e cole os dados do destinatário.',
-  'Inclua o produto com a quantidade e o valor unitário abaixo. Peça o <b>NCM</b> ao contador na primeira nota; depois é sempre o mesmo.',
-  'Confira o total, transmita, mande o PDF e o XML para o cliente e salve o número aqui embaixo.',
+  'No celular, instale o aplicativo gratuito <b>Nota Fiscal Fácil (NFF)</b>. A Fazenda de SP o liberou para MEI, sem certificado digital (<a href="https://portal.fazenda.sp.gov.br/servicos/nff" target="_blank" rel="noopener">página da Fazenda</a>).',
+  'Entre com a conta <b>gov.br da Lenita</b> e escolha o CNPJ do MEI. A inscrição estadual precisa estar ativa e, na primeira vez, é preciso pedir o <b>credenciamento voluntário para NF-e</b> no site da Fazenda de SP.',
+  '<b>Só na primeira vez:</b> cadastre o produto “Marmita”. Se o aplicativo pedir o NCM, confirme o código com um contador; depois é sempre o mesmo.',
+  'Crie uma nota de <b>venda</b>, cole o CPF ou CNPJ do cliente e informe a quantidade e o valor unitário abaixo.',
+  'Confira o total, emita, mande a nota para o cliente e salve o número aqui embaixo.',
 ];
 
 export function dadosNota(o, cfg) {
@@ -100,7 +100,7 @@ export function dadosNota(o, cfg) {
   if (produto) {
     const q = o.resultado.unidades, unit = o.valor / q;
     return { sigla: 'NF-e de produto', faltam, passos: PASSOS_PRODUTO,
-      explicacao: 'Marmita pronta é venda de produto (ICMS), então a nota é a <b>NF-e</b>, da Secretaria da Fazenda do estado. O portal da NFS-e, usado no contrato mensal, é só para serviço. Confirme com um contador antes da primeira.',
+      explicacao: 'Marmita pronta é venda de produto (ICMS), então a nota é a <b>NF-e</b>, da Secretaria da Fazenda do estado. O portal da NFS-e, usado no contrato mensal, é só para serviço, mesmo que a marmita seja chamada de bufê.',
       campos: [['Emitente (CNPJ MEI)', cfg.contratada.cnpj], ...pessoa, ['Natureza da operação', 'Venda de produção do estabelecimento'],
         ['CFOP (cliente em SP)', '5101'], ['Produto', `Refeição pronta embalada (marmita)${quando}.${extra}`], ['Quantidade', String(q)],
         ['Valor unitário', Number(unit.toFixed(6)) === Number(unit.toFixed(2)) ? numeroBR(unit) : unit.toFixed(6).replace('.', ',')], ['Valor total', numeroBR(o.valor)]] };
@@ -108,7 +108,7 @@ export function dadosNota(o, cfg) {
   const nome = { chef: 'Serviço de chef de cozinha em domicílio', evento: 'Serviço de bufê e preparo de refeições para evento', semana: 'Serviço de chef de cozinha em domicílio, com preparo de refeições para a semana' }[o.tipo] || 'Serviço de chef de cozinha';
   const ingr = e.ingredientes === 'cliente' ? ' Ingredientes fornecidos pelo contratante.' : e.ingredientes === 'reembolso' ? ' Ingredientes reembolsados à parte, com comprovantes.' : '';
   return { sigla: 'NFS-e de serviço', faltam, passos: PASSOS_SERVICO,
-    explicacao: 'Cozinhar para o cliente é serviço: a nota sai no mesmo portal usado para o contrato mensal. Os códigos são os dos Ajustes.'
+    explicacao: 'Cozinhar para o cliente é serviço: a nota sai no mesmo portal usado para o contrato mensal. Os códigos são os dos Ajustes. As atividades de hoje do MEI são de venda de comida pronta, então confirme com um contador se falta uma atividade de serviço.'
       + (e.ingredientes === 'incluso' ? ' <b>Atenção:</b> aqui a comida está incluída no preço, e a lei cobra ICMS sobre alimentos e bebidas de bufê. Confirme com um contador se é preciso uma nota separada para essa parte.' : '')
       + (o.tipo === 'outro' ? ' Se o trabalho não for cozinhar (aula, consultoria), o código de tributação é outro.' : ''),
     campos: [['Data de competência', R.dataBR(e.data)], ['Prestador (CNPJ MEI)', cfg.contratada.cnpj], ...pessoa,
