@@ -40,12 +40,12 @@ function item(o) {
 function telaSemTabela() {
   return `<h1 style="margin-bottom:14px">Orçamentos</h1><div class="faixa alerta">Falta criar a tabela de orçamentos no banco. O André precisa rodar o arquivo <b>banco/orcamentos.sql</b> uma vez no Supabase. As horas continuam funcionando normalmente.</div>`;
 }
-function blocoTeto(ano, extra = 0, ignorar = null) {
-  const t = C.receitaDoAno(ano, { config: X.E.config, fechamentos: X.E.fechamentos, orcamentos: lista(), ignorar });
+export function blocoTeto(ano, extra = 0, ignorar = null) {
+  const t = C.receitaDoAno(ano, { config: X.E.config, fechamentos: X.E.fechamentos, orcamentos: lista(), pacotes: X.E.pacotes, ignorar });
   const total = t.total + extra, sobra = t.teto - total, pct = Math.min(100, (total / t.teto) * 100);
   return `<section class="cartao"><div class="linha"><h3>Limite do MEI em ${ano}</h3><span class="selo ${sobra < 0 ? 'alerta' : ''}">${sobra < 0 ? `passa ${R.moeda(-sobra)}` : `sobram ${R.moeda(sobra)}`}</span></div>
     <div class="barra" style="margin:10px 0 8px"><i style="width:${pct}%"></i></div>
-    <p class="fraco" style="margin:0">${R.moeda(t.contrato)} do contrato mensal no ano + ${R.moeda(t.avulsos + extra)} em orçamentos ${extra ? '(com este)' : 'aprovados'}, de ${R.moeda(t.teto)}.${ano === 2026 ? ' Se o MEI foi aberto durante 2026, o limite deste ano é menor (R$ 6.750 por mês de atividade).' : ''}${sobra < 0 ? ' <b>Fale com um contador antes de fechar.</b>' : ''}</p></section>`;
+    <p class="fraco" style="margin:0">${R.moeda(t.contrato)} do contrato mensal no ano + ${R.moeda(t.avulsos + extra)} em orçamentos ${extra ? '(com este)' : 'aprovados'} e pacotes, de ${R.moeda(t.teto)}.${ano === 2026 ? ' Se o MEI foi aberto durante 2026, o limite deste ano é menor (R$ 6.750 por mês de atividade).' : ''}${sobra < 0 ? ' <b>Fale com um contador antes de fechar.</b>' : ''}</p></section>`;
 }
 
 // ---------- formulário ----------
@@ -64,7 +64,7 @@ function iniciarRascunho(arg) {
   if (rascunho?.chave === arg) return rascunho;
   const o = arg.startsWith('editar-') ? acha(arg.slice(7)) : null;
   rascunho = o ? { chave: arg, id: o.id, entrada: { ...C.ENTRADA_PADRAO, ...o.entrada }, cliente: { ...o.cliente }, valorManual: o.valor !== o.resultado?.justo ? o.valor : 0 }
-    : { chave: arg, id: null, entrada: { ...C.ENTRADA_PADRAO, ...PRESETS.chef, descricao: '', validadeDias: 7, sinalPct: 50 }, cliente: {}, valorManual: 0 };
+    : { chave: arg, id: null, entrada: { ...C.ENTRADA_PADRAO, ...PRESETS.chef, descricao: '', validadeDias: 7, sinalPct: 50, cancelamento: N.CANCELAMENTO_PADRAO }, cliente: {}, valorManual: 0 };
   return rascunho;
 }
 const campo = (rot, nome, valor, { dica = '', tipo = 'text', extra = '' } = {}) =>
@@ -76,6 +76,8 @@ const escolha = (rot, nome, atual, opcoes) => `<label class="campo" data-campo="
 function clientesAnteriores() {
   const vistos = new Map();
   for (const o of [...lista()].sort((a, b) => (a.criado_em || '').localeCompare(b.criado_em || ''))) if (o.cliente?.nome) vistos.set(o.cliente.nome.trim().toLowerCase(), o.cliente);
+  // a ficha do cliente vale mais do que o que foi digitado num orçamento antigo
+  for (const c of X.E.clientes || []) if (!c.dados?.arquivado) vistos.set(c.nome.trim().toLowerCase(), { ...Object.fromEntries(CLIENTE.map((k) => [k, c.dados?.[k] || ''])), nome: c.nome });
   return [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
@@ -129,6 +131,7 @@ function telaFormulario(arg) {
       <div class="grade-2">${numero('Valor da proposta (R$)', 'valorManual', valorManual, 'Vazio usa o preço justo.')}${numero('Desconto (%)', 'descontoPct', e.descontoPct, 'Ex.: cliente toda semana.')}</div>
       ${numero('Comparar com outro valor (R$)', 'valorComparar', e.valorComparar, 'O que ofereceram ou o que ela pensou em cobrar.')}
       <div class="grade-2">${numero('Sinal para reservar (%)', 'sinalPct', e.sinalPct)}${numero('Proposta vale por (dias)', 'validadeDias', e.validadeDias)}</div>
+      <label class="campo"><span>Regra de cancelamento (vai na proposta)</span><textarea name="cancelamento" placeholder="Vazio não aparece na proposta.">${X.esc(e.cancelamento)}</textarea></label>
       <button class="btn primario largo grande">Salvar orçamento</button>
       ${id ? '' : '<button type="button" class="btn fantasma largo pequeno" id="limpar">Limpar tudo</button>'}
     </section>
@@ -139,7 +142,7 @@ function telaFormulario(arg) {
 
 function lerFormulario(fm) {
   const v = Object.fromEntries(new FormData(fm));
-  const e = { ...rascunho.entrada, tipo: v.tipo, data: v.data, dia: v.dia, complexidade: v.complexidade, ingredientes: v.ingredientes, descricao: v.descricao, urgente: !!v.urgente };
+  const e = { ...rascunho.entrada, tipo: v.tipo, data: v.data, dia: v.dia, complexidade: v.complexidade, ingredientes: v.ingredientes, descricao: v.descricao, cancelamento: v.cancelamento, urgente: !!v.urgente };
   for (const k of [...NUMERICOS, 'sinalPct', 'validadeDias']) e[k] = num(v[k]);
   rascunho.entrada = e;
   rascunho.cliente = Object.fromEntries(CLIENTE.map((k) => [k, (v['c_' + k] || '').trim()]));
@@ -192,7 +195,7 @@ function pintaResultado(fm) {
     ${r.reembolso ? `<p class="fraco">Mais ${R.moeda(r.reembolso)} de ingredientes, reembolsados à parte com comprovantes.</p>` : ''}
     <details ${aberto ? 'open' : ''}><summary>Ver a conta</summary>${linhasConta(r)}</details>`;
   X.$('#barraPreco', fm).innerHTML = `<span>${valorManual ? 'Valor da proposta' : 'Preço justo'}</span><b>${R.moeda(valor)}</b>`;
-  const t = C.receitaDoAno(ano, { config: X.E.config, fechamentos: X.E.fechamentos, orcamentos: lista(), ignorar: id });
+  const t = C.receitaDoAno(ano, { config: X.E.config, fechamentos: X.E.fechamentos, orcamentos: lista(), pacotes: X.E.pacotes, ignorar: id });
   if (t.total + valor > t.teto) X.$('#resultado').insertAdjacentHTML('beforeend', `<div class="faixa alerta" style="margin:12px 0 0">Com este trabalho, ${ano} passa do limite do MEI (${R.moeda(t.teto)}) em ${R.moeda(t.total + valor - t.teto)}, contando o contrato mensal. Fale com um contador antes de fechar.</div>`);
 }
 
@@ -238,7 +241,8 @@ function telaDetalhe(o) {
         ${tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Abrir no WhatsApp</a>` : ''}</div>
       <div class="botoes">${o.status === 'rascunho' ? '<button class="btn" data-status="enviado">Marcar como enviada</button>' : ''}
         ${['rascunho', 'enviado', 'recusado'].includes(o.status) ? '<button class="btn" data-status="aprovado">Cliente aprovou</button>' : ''}
-        ${['rascunho', 'enviado'].includes(o.status) ? '<button class="btn fantasma" data-status="recusado">Cliente recusou</button>' : ''}</div></section>
+        ${['rascunho', 'enviado'].includes(o.status) ? '<button class="btn fantasma" data-status="recusado">Cliente recusou</button>' : ''}</div>
+      ${blocoAceite(o)}</section>
 
     <section class="cartao"><h2>2. Emitir a nota: ${nf.sigla}</h2>
       <p class="mudo" style="margin:0 0 10px">${nf.explicacao}</p>
@@ -248,7 +252,20 @@ function telaDetalhe(o) {
       <hr class="sep"><form id="fnota" class="linha" style="align-items:flex-end"><label class="campo" style="flex:1"><span>Número da nota emitida</span><input name="numero" inputmode="numeric" value="${X.esc(o.nota_numero || '')}"></label><button class="btn primario">Salvar</button></form></section>
 
     <section class="cartao pilha"><h2>3. Pagamento</h2>
-      ${o.pago_em ? `<p style="margin:0">Pago em <b>${R.dataBR(o.pago_em)}</b>.</p>` : `<form id="fpago" class="linha" style="align-items:flex-end"><label class="campo" style="flex:1"><span>Data do pagamento</span><input type="date" name="pago_em" value="${R.hojeLocal()}" required></label><button class="btn primario">Marcar como pago</button></form>`}</section>`;
+      ${o.sinal_pago_em && !o.pago_em ? `<p style="margin:0">Falta receber <b>${R.moeda(o.valor - o.sinal_valor)}</b>.</p>` : ''}${o.pago_em ? `<p style="margin:0">Pago em <b>${R.dataBR(o.pago_em)}</b>.</p>` : `<form id="fpago" class="linha" style="align-items:flex-end"><label class="campo" style="flex:1"><span>Data do pagamento</span><input type="date" name="pago_em" value="${R.hojeLocal()}" required></label><button class="btn primario">Marcar como pago</button></form>`}</section>`;
+}
+
+/** Depois do sim: data do aceite, sinal e entrada na agenda. */
+const aprovado = (o) => ['aprovado', 'nota_emitida', 'pago'].includes(o.status);
+function blocoAceite(o) {
+  if (X.E.semTrabalhos || !aprovado(o)) return '';
+  const pct = o.entrada.sinalPct || 0, sugerido = R.centavos(o.valor * pct / 100);
+  const naAgenda = (X.E.trabalhos || []).find((t) => t.orcamento_id === o.id && t.status !== 'cancelado');
+  const sinal = o.sinal_pago_em ? `<p style="margin:0">Sinal de <b>${R.moeda(o.sinal_valor)}</b> recebido em ${R.dataBR(o.sinal_pago_em)}. <button type="button" class="btn pequeno fantasma" id="tirarSinal">Desfazer</button></p>`
+    : o.status === 'pago' ? '' : `<form id="fsinal" class="orc-sinal">${campo('Sinal recebido (R$)', 'valor', txt(sugerido.toFixed(2)), { extra: 'inputmode="decimal" required' })}
+      ${campo('Data', 'data', R.hojeLocal(), { tipo: 'date', extra: 'required' })}<button class="btn">Registrar sinal</button></form>`;
+  return `<hr class="sep">${o.aceito_em ? `<p style="margin:0">Proposta aceita em <b>${R.dataBR(o.aceito_em)}</b>.</p>` : ''}${sinal}
+    <div class="botoes">${naAgenda ? `<a class="btn" href="#agenda/${X.esc(naAgenda.id)}">Ver na agenda</a>` : '<button type="button" class="btn primario" id="porAgenda">Pôr na agenda</button>'}</div>`;
 }
 
 // ---------- ligação dos eventos ----------
@@ -274,7 +291,14 @@ export function ligarOrcamentos(arg) {
   const muda = (mud, msg) => tenta(async () => { await D.salvar('orcamentos', { id: o.id, ...mud }); await recarregaTela(); }, msg);
   const nf = N.dadosNota(o, X.E.config);
   app.querySelectorAll('[data-copiar]').forEach((b) => { b.onclick = () => X.copiar(nf.campos[b.dataset.copiar][1]); });
-  app.querySelectorAll('[data-status]').forEach((b) => { b.onclick = () => muda({ status: b.dataset.status }, nomeEtapa(b.dataset.status)); });
+  app.querySelectorAll('[data-status]').forEach((b) => { b.onclick = () => muda({ status: b.dataset.status, ...(b.dataset.status === 'aprovado' && !X.E.semTrabalhos ? { aceito_em: R.hojeLocal() } : {}) }, nomeEtapa(b.dataset.status)); });
+  const fs = $('#fsinal'); if (fs) fs.onsubmit = (ev) => {
+    ev.preventDefault(); const v = R.centavos(num(ev.target.valor.value));
+    if (!v || v > o.valor) return aviso('O sinal precisa ser maior que zero e até o valor da proposta.', true);
+    muda({ sinal_valor: v, sinal_pago_em: ev.target.data.value }, 'Sinal registrado');
+  };
+  const ts = $('#tirarSinal'); if (ts) ts.onclick = () => muda({ sinal_valor: null, sinal_pago_em: null }, 'Sinal desfeito');
+  const pa = $('#porAgenda'); if (pa) pa.onclick = () => X.novoTrabalho({ orcamento: o });
   $('#copMsg').onclick = () => X.copiar(N.mensagemProposta(o));
   $('#pdfProposta').onclick = () => tenta(async () => {
     await X.carregaPdf();

@@ -14,7 +14,7 @@ if (!modoLocal) {
   });
 }
 
-const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'receitas', 'orcamentos'];
+const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'receitas', 'orcamentos', 'clientes', 'pacotes', 'trabalhos', 'cardapios', 'fotos_pagina'];
 // Enquanto a tabela receitas não existir no banco (banco/receitas.sql), favoritos e pratos próprios ficam no aparelho.
 let receitasNoAparelho = false;
 const ehLocal = (tabela) => modoLocal || (tabela === 'receitas' && receitasNoAparelho);
@@ -127,6 +127,25 @@ export async function carregarOrcamentos() {
     throw traduzErro(error);
   }
   return { orcamentos: data.map((o) => ({ ...o, valor: Number(o.valor) })), semOrcamentos: false };
+}
+
+/** Clientes, agenda, pacotes e cardápios. Mesmo cuidado: sem as tabelas, o resto do site segue funcionando. */
+export async function carregarTrabalhos() {
+  const nomes = ['clientes', 'pacotes', 'trabalhos', 'cardapios'];
+  if (modoLocal) { const d = lerLocal(); return { ...Object.fromEntries(nomes.map((n) => [n, d[n]])), semTrabalhos: false }; }
+  const rs = await comPrazo(Promise.all(nomes.map((n) => sb.from(n).select('*').order('criado_em'))));
+  if (rs.some((r) => ['42P01', 'PGRST205'].includes(r.error?.code))) return { clientes: [], pacotes: [], trabalhos: [], cardapios: [], semTrabalhos: true };
+  for (const r of rs) if (r.error) throw traduzErro(r.error);
+  const [clientes, pacotes, trabalhos, cardapios] = rs.map((r) => r.data);
+  return { clientes, cardapios, semTrabalhos: false, pacotes: pacotes.map((p) => ({ ...p, valor: p.valor == null ? null : Number(p.valor) })),
+    trabalhos: trabalhos.map((t) => ({ ...t, hora_chegada: t.hora_chegada?.slice(0, 5) || null, hora_servir: t.hora_servir?.slice(0, 5) || null })) };
+}
+/** Fotos da página pública: carregadas só na tela que usa, porque são pesadas. */
+export async function carregarFotos() {
+  if (modoLocal) return [...lerLocal().fotos_pagina].sort((a, b) => a.ordem - b.ordem);
+  const { data, error } = await comPrazo(sb.from('fotos_pagina').select('id, ordem, legenda, imagem').order('ordem'));
+  if (error) throw traduzErro(error);
+  return data;
 }
 
 // ---------- gravação ----------

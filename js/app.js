@@ -2,6 +2,10 @@ import * as R from './regras.js';
 import * as D from './dados.js';
 import * as P from './relatorio.js';
 import { prepararOrcamentos, telaOrcamentos, ligarOrcamentos } from './orcamentos.js';
+import { prepararClientes, telaClientes, ligarClientes } from './clientes.js';
+import { prepararAgenda, telaAgenda, ligarAgenda, resumoInicio, novoTrabalho } from './agenda.js';
+import { prepararFinanceiro, telaFinanceiro, ligarFinanceiro } from './financeiro.js';
+import { prepararPagina, telaPagina, ligarPagina } from './pagina.js';
 import { criaReceitas, ICONE_RECEITAS } from './receitas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -9,7 +13,7 @@ const app = $('#app');
 const dlg = $('#dialogo');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], config: R.CONFIG_PADRAO, periodoSel: null };
+const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], orcamentos: [], clientes: [], pacotes: [], trabalhos: [], cardapios: [], config: R.CONFIG_PADRAO, periodoSel: null };
 
 // ---------- ícones ----------
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -19,6 +23,10 @@ const ICONES = {
   horas: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   reembolsos: ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   orcamentos: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h3.5"/>'),
+  agenda: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
+  clientes: ic('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.5-3.8 3-6 6.500-6s6 2.200 6.500 6"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>'),
+  financeiro: ic('<path d="M4 20V4M4 20h16"/><path d="M8.500 16v-4M13 16V8M17.500 16v-6"/>'),
+  pagina: ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.600 3.800 5.600 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.600-3.800-9S9.500 5.600 12 3z"/>'),
   fechamento: ic('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14l2 2 4-4"/>'),
   ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   mais: ic('<path d="M12 5v14M5 12h14"/>'),
@@ -26,7 +34,7 @@ const ICONES = {
   menu: ic('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
-const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['ajustes', 'Ajustes']];
+const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['pagina', 'Página da Chef'], ['ajustes', 'Ajustes']];
 // No celular cabem 5 itens. Com mais abas que isso, a barra mostra estas e junta as demais em "Mais".
 const ABAS_CELULAR = ['inicio', 'horas', 'receitas', 'orcamentos'];
 
@@ -74,8 +82,8 @@ async function carregaPdf() { await carregaScript('vendor/jspdf.umd.min.js'); aw
 
 // ---------- dados ----------
 async function recarregar() {
-  const [d, o] = await Promise.all([D.carregarTudo(), D.carregarOrcamentos()]);
-  Object.assign(E, d, o);
+  const partes = await Promise.all([D.carregarTudo(), D.carregarOrcamentos(), D.carregarTrabalhos()]);
+  Object.assign(E, ...partes);
 }
 const fechamentoDe = (ref) => E.fechamentos.find((f) => f.referencia === ref);
 const periodoFechado = (data) => fechamentoDe(R.periodoDe(data, E.config).referencia);
@@ -119,7 +127,7 @@ function abrirMais(rota) {
 
 async function render() {
   const rota = rotaAtual();
-  const telas = { inicio: telaInicio, horas: telaHoras, receitas: receitas.tela, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, ajustes: telaAjustes };
+  const telas = { inicio: telaInicio, horas: telaHoras, receitas: receitas.tela, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, agenda: telaAgenda, clientes: telaClientes, financeiro: telaFinanceiro, pagina: telaPagina, ajustes: telaAjustes };
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
   const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota.nome);
@@ -173,6 +181,7 @@ function telaInicio() {
       ${aberto ? `<p class="fraco" style="margin:12px 0 0"><a href="#" data-editar="${aberto.id}">Esqueceu algum horário? Ajustar horários</a></p>` : ''}
     </section>
 
+    ${resumoInicio()}
     <section class="cartao">
       <div class="linha"><h2>Período de ${esc(per.nome)}</h2><a class="btn pequeno fantasma" href="#horas">Ver horas</a></div>
       <p class="fraco" style="margin:2px 0 12px">${R.dataBR(per.inicio)} a ${R.dataBR(per.fim)}</p>
@@ -756,7 +765,12 @@ ligar.ajustes = () => {
 };
 
 ligar.orcamentos = ligarOrcamentos;
-prepararOrcamentos({ E, D, $, app, esc, aviso, tenta, confirmar, copiar, carregaPdf, recarregar, render, ICONES });
+const utilidades = { E, D, $, app, esc, aviso, tenta, confirmar, copiar, carregaPdf, recarregar, render, ICONES, abrirDialogo, fecharDialogo, novoTrabalho };
+prepararOrcamentos(utilidades);
+prepararClientes(utilidades); ligar.clientes = ligarClientes;
+prepararAgenda(utilidades); ligar.agenda = ligarAgenda;
+prepararFinanceiro(utilidades); ligar.financeiro = ligarFinanceiro;
+prepararPagina(utilidades); ligar.pagina = ligarPagina;
 
 function horaDeCelula(v) {
   if (v == null || v === '') return null;
@@ -813,6 +827,10 @@ async function exportar() {
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.fechamentos.map((f) => ({ Período: f.referencia, Início: R.dataBR(f.inicio), Fim: R.dataBR(f.fim), Horas: R.minParaHHMM(f.minutos || 0), 'Valor da nota': Number(f.valor_nota), Situação: nomeEtapa(f.status), 'Nº NFS-e': f.nfse_numero || '', 'Pago em': R.dataBR(f.pago_em) }))), 'Fechamentos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.orcamentos.map((o) => ({ Número: o.numero, Cliente: o.cliente?.nome || '', 'CPF/CNPJ': o.cliente?.documento || '', Tipo: o.tipo, Data: R.dataBR(o.data_servico), Valor: o.valor, Situação: o.status, 'Nº da nota': o.nota_numero || '', 'Pago em': R.dataBR(o.pago_em) }))), 'Orçamentos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.receitas.map((x) => ({ Prato: x.nome, 'Prato próprio': x.codigo ? 'não' : 'sim', Favorito: x.favorito ? 'sim' : 'não', Anotação: x.anotacao || '', Ideia: x.dados?.ideia || '', Ingredientes: (x.dados?.ingredientes || []).join(', '), Variação: x.dados?.variacao || '' }))), 'Receitas');
+    const nomeCliente = (id) => E.clientes.find((c) => c.id === id)?.nome || '';
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.clientes.map((c) => ({ Nome: c.nome, 'CPF/CNPJ': c.dados?.documento || '', WhatsApp: c.dados?.whatsapp || '', 'E-mail': c.dados?.email || '', Endereço: c.dados?.endereco || '', Município: c.dados?.municipio || '', Alergias: [...(c.dados?.alergias || []), c.dados?.alergiasOutras].filter(Boolean).join(', '), Restrições: (c.dados?.restricoes || []).join(', '), Gosta: c.dados?.gosta || '', 'Não gosta': c.dados?.naoGosta || '', Cozinha: (c.dados?.equipamentos || []).join(', '), Observações: c.dados?.obs || '' }))), 'Clientes');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.trabalhos.map((t) => ({ Trabalho: t.titulo, Cliente: nomeCliente(t.cliente_id), Início: R.dataBR(t.data), Fim: R.dataBR(t.data_fim), Servir: t.hora_servir || '', Situação: t.status, Pessoas: t.dados?.pessoas || '', Pratos: (t.dados?.pratos || []).map((p) => p.nome).join(', ') }))), 'Agenda');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.pacotes.map((p) => ({ Cliente: nomeCliente(p.cliente_id), Pacote: p.nome, Dias: p.total, Início: R.dataBR(p.inicio), Validade: R.dataBR(p.validade), Valor: p.valor ?? '', 'Pago em': R.dataBR(p.pago_em) }))), 'Pacotes');
     X.writeFile(wb, `cooky - copia ${R.hojeLocal()}.xlsx`);
   });
 }

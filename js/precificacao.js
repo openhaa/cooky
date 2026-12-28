@@ -144,14 +144,15 @@ export const MERCADO = {
 /** Teto anual do MEI: LC 238/2026 para 2027 em diante. */
 export const tetoMei = (ano) => (ano >= 2028 ? 140000 : ano === 2027 ? 110000 : 81000);
 const CONTA_NO_TETO = ['aprovado', 'nota_emitida', 'pago'];
-/** Receita do ano: notas do contrato mensal (as futuras pelo mínimo) + orçamentos aprovados. */
-export function receitaDoAno(ano, { config, fechamentos = [], orcamentos = [], ignorar = null }) {
+/** Receita do ano: notas do contrato mensal (as futuras pelo mínimo) + orçamentos aprovados + pacotes sem orçamento. */
+export function receitaDoAno(ano, { config, fechamentos = [], orcamentos = [], pacotes = [], ignorar = null }) {
   let contrato = 0;
   for (const p of periodosAte(`${ano}-12-31`, config).filter((x) => x.fim.startsWith(String(ano)))) {
     const fx = fechamentos.find((f) => f.referencia === p.referencia);
     contrato += fx ? Number(fx.valor_nota) || 0 : centavos(config.horasMinimasMes * valorHoraEm(p.fim, config));
   }
   const avulsos = orcamentos.filter((o) => o.id !== ignorar && CONTA_NO_TETO.includes(o.status) && (o.data_servico || o.criado_em || '').startsWith(String(ano)))
-    .reduce((t, o) => t + Number(o.valor || 0), 0);
+    .reduce((t, o) => t + Number(o.valor || 0), 0)
+    + pacotes.filter((p) => !p.orcamento_id && (p.inicio || '').startsWith(String(ano))).reduce((t, p) => t + Number(p.valor || 0), 0);
   return { ano, teto: tetoMei(ano), contrato: centavos(contrato), avulsos: centavos(avulsos), total: centavos(contrato + avulsos) };
 }

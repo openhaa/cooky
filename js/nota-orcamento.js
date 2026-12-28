@@ -22,10 +22,12 @@ export function itensProposta(o) {
   if (e.ajudantes > 0) itens.push(['Equipe', `chef e ${e.ajudantes} ${e.ajudantes === 1 ? 'ajudante' : 'ajudantes'}`]);
   return itens;
 }
+export const CANCELAMENTO_PADRAO = 'Cancelamento até 7 dias antes da data: o sinal é devolvido. Depois disso, o sinal fica como compensação pela data reservada.';
 function condicoes(o) {
   const e = o.entrada, l = [];
   if (e.sinalPct > 0) l.push(`Reserva da data com sinal de ${String(e.sinalPct).replace('.', ',')}% (${R.moeda(R.centavos(o.valor * e.sinalPct / 100))}).`);
   if (e.validadeDias > 0) l.push(`Proposta válida até ${R.dataBR(R.somaDias(criadoEm(o), Math.round(e.validadeDias)))}.`);
+  if (e.cancelamento?.trim()) l.push(e.cancelamento.trim());
   return l;
 }
 export function mensagemProposta(o) {
