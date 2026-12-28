@@ -1,17 +1,19 @@
 import * as R from './regras.js';
 import * as D from './dados.js';
 import * as P from './relatorio.js';
+import { criaReceitas, ICONE_RECEITAS } from './receitas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const dlg = $('#dialogo');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], config: R.CONFIG_PADRAO, periodoSel: null };
+const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], config: R.CONFIG_PADRAO, periodoSel: null };
 
 // ---------- ícones ----------
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONES = {
+  receitas: ICONE_RECEITAS,
   inicio: ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   horas: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   reembolsos: ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
@@ -22,7 +24,7 @@ const ICONES = {
   menu: ic('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
-const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['ajustes', 'Ajustes']];
+const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['ajustes', 'Ajustes']];
 // No celular cabem 5 itens. Com mais abas que isso, a barra mostra estas e junta as demais em "Mais".
 const ABAS_CELULAR = ['inicio', 'horas', 'receitas', 'orcamentos'];
 
@@ -115,7 +117,7 @@ function abrirMais(rota) {
 
 async function render() {
   const rota = rotaAtual();
-  const telas = { inicio: telaInicio, horas: telaHoras, reembolsos: telaReembolsos, fechamento: telaFechamento, ajustes: telaAjustes };
+  const telas = { inicio: telaInicio, horas: telaHoras, receitas: receitas.tela, reembolsos: telaReembolsos, fechamento: telaFechamento, ajustes: telaAjustes };
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
   const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota.nome);
@@ -189,6 +191,8 @@ function telaInicio() {
 }
 
 const ligar = {};
+const receitas = criaReceitas({ E, D, R, esc, tenta, abrirDialogo, fecharDialogo, confirmar, render });
+ligar.receitas = receitas.ligar;
 ligar.inicio = () => {
   const r = $('#relogio');
   const t = setInterval(() => { if (!document.body.contains(r)) return clearInterval(t); r.textContent = R.agoraHHMM(); }, 15000);
@@ -802,6 +806,7 @@ async function exportar() {
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(lanc), 'Lançamentos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.despesas.map((x) => ({ Data: R.dataBR(x.data), Tipo: x.tipo, Descrição: x.descricao, Valor: Number(x.valor) }))), 'Reembolsos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.fechamentos.map((f) => ({ Período: f.referencia, Início: R.dataBR(f.inicio), Fim: R.dataBR(f.fim), Horas: R.minParaHHMM(f.minutos || 0), 'Valor da nota': Number(f.valor_nota), Situação: nomeEtapa(f.status), 'Nº NFS-e': f.nfse_numero || '', 'Pago em': R.dataBR(f.pago_em) }))), 'Fechamentos');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.receitas.map((x) => ({ Prato: x.nome, 'Prato próprio': x.codigo ? 'não' : 'sim', Favorito: x.favorito ? 'sim' : 'não', Anotação: x.anotacao || '', Ideia: x.dados?.ideia || '', Ingredientes: (x.dados?.ingredientes || []).join(', '), Variação: x.dados?.variacao || '' }))), 'Receitas');
     X.writeFile(wb, `cooky - copia ${R.hojeLocal()}.xlsx`);
   });
 }

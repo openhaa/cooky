@@ -14,7 +14,10 @@ if (!modoLocal) {
   });
 }
 
-const TABELAS = ['lancamentos', 'despesas', 'fechamentos'];
+const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'receitas'];
+// Enquanto a tabela receitas não existir no banco (banco/receitas.sql), favoritos e pratos próprios ficam no aparelho.
+let receitasNoAparelho = false;
+const ehLocal = (tabela) => modoLocal || (tabela === 'receitas' && receitasNoAparelho);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 
 // ---------- modo local ----------
@@ -25,7 +28,7 @@ function lerLocal() {
     for (const t of TABELAS) d[t] = d[t] || [];
     d.configuracao = d.configuracao || {};
     return d;
-  } catch { return { lancamentos: [], despesas: [], fechamentos: [], configuracao: {} }; }
+  } catch { return { ...Object.fromEntries(TABELAS.map((t) => [t, []])), configuracao: {} }; }
 }
 function gravarLocal(d) { try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch { /* sem espaço */ } }
 
@@ -78,24 +81,47 @@ function traduzErro(e) {
 export async function carregarTudo() {
   if (modoLocal) {
     const d = lerLocal();
-    return { lancamentos: d.lancamentos, despesas: d.despesas, fechamentos: d.fechamentos, config: mesclaConfig(d.configuracao) };
+    return { lancamentos: d.lancamentos, despesas: d.despesas, fechamentos: d.fechamentos, receitas: d.receitas, config: mesclaConfig(d.configuracao) };
   }
-  const [l, d, f, c] = await comPrazo(Promise.all([
+  const [l, d, f, c, receitas] = await comPrazo(Promise.all([
     sb.from('lancamentos').select('*').order('data').order('entrada'),
     sb.from('despesas').select('*').order('data'),
     sb.from('fechamentos').select('*').order('inicio'),
     sb.from('configuracao').select('dados').eq('id', 1).maybeSingle(),
+    carregarReceitas(),
   ]));
   for (const r of [l, d, f, c]) if (r.error) throw traduzErro(r.error);
   const limpa = (x) => ({ ...x, entrada: x.entrada?.slice(0, 5), saida: x.saida?.slice(0, 5) || null,
     intervalo_inicio: x.intervalo_inicio?.slice(0, 5) || null, intervalo_fim: x.intervalo_fim?.slice(0, 5) || null });
-  return { lancamentos: l.data.map(limpa), despesas: d.data, fechamentos: f.data, config: mesclaConfig(c.data?.dados) };
+  return { lancamentos: l.data.map(limpa), despesas: d.data, fechamentos: f.data, receitas, config: mesclaConfig(c.data?.dados) };
+}
+async function carregarReceitas() {
+  const ler = () => sb.from('receitas').select('*').order('criado_em', { ascending: false });
+  let r = await ler();
+  receitasNoAparelho = !!r.error && ['42P01', 'PGRST205'].includes(r.error.code);
+  if (receitasNoAparelho) return lerLocal().receitas;
+  if (r.error) throw traduzErro(r.error);
+  if (await enviarReceitasDoAparelho()) { r = await ler(); if (r.error) throw traduzErro(r.error); }
+  return r.data;
+}
+// Leva para o banco o que foi salvo no aparelho antes de a tabela existir. O id evita duplicar.
+async function enviarReceitasDoAparelho() {
+  const d = lerLocal();
+  if (!d.receitas.length) return false;
+  const limpos = d.receitas.map((x) => ({ id: x.id, codigo: x.codigo || null, nome: x.nome, favorito: !!x.favorito, anotacao: x.anotacao || null, dados: x.dados || {} }));
+  for (const [lista, chave] of [[limpos.filter((x) => x.codigo), 'codigo'], [limpos.filter((x) => !x.codigo), 'id']]) {
+    if (!lista.length) continue;
+    const { error } = await sb.from('receitas').upsert(lista, { onConflict: chave, ignoreDuplicates: true });
+    if (error) { console.error(error); return false; } // tenta de novo na próxima abertura
+  }
+  d.receitas = []; gravarLocal(d);
+  return true;
 }
 
 // ---------- gravação ----------
 export async function salvar(tabela, registro) {
   const agora = new Date().toISOString();
-  if (modoLocal) {
+  if (ehLocal(tabela)) {
     const d = lerLocal();
     const lista = d[tabela];
     if (registro.id) {
@@ -128,7 +154,7 @@ export async function salvarVarios(tabela, registros) {
 }
 
 export async function excluir(tabela, id) {
-  if (modoLocal) {
+  if (ehLocal(tabela)) {
     const d = lerLocal(); d[tabela] = d[tabela].filter((x) => x.id !== id); gravarLocal(d); return;
   }
   const { error } = await sb.from(tabela).delete().eq('id', id);

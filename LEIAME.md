@@ -18,8 +18,9 @@ Gestão e controle de cozinha da Chef Lenita. Hoje: site (PWA) para lançar as h
 
 - `index.html`, `styles.css`, `js/` – o site (JavaScript puro, sem etapa de build).
 - `js/regras.js` – regras do contrato (testes em `tests/regras.test.mjs`, rodar com `node tests/regras.test.mjs`).
+- `js/pratos.js`, `js/receitas.js`, `receitas.css` – livro de receitas: acervo de ideias e tela (testes em `tests/pratos.test.mjs`).
 - `config.js` – URL e chave pública (anon) do Supabase. Vazio = modo local (dados só no aparelho).
-- `banco/schema.sql` – tabelas e regras de segurança.
+- `banco/schema.sql` – tabelas e regras de segurança. `banco/receitas.sql` – tabela do livro de receitas (rodar depois do schema).
 - `assets/` – logos do cooky e da Lenita e ícones. Cores e fontes da marca: variáveis no topo de `styles.css`.
 - `vendor/` – bibliotecas (supabase-js, jsPDF, SheetJS) e fontes copiadas para o site não depender de CDN.
 
