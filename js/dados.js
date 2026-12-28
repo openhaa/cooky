@@ -14,7 +14,7 @@ if (!modoLocal) {
   });
 }
 
-const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'receitas', 'orcamentos', 'clientes', 'pacotes', 'trabalhos', 'cardapios', 'fotos_pagina'];
+const TABELAS = ['lancamentos', 'despesas', 'fechamentos', 'receitas', 'orcamentos', 'clientes', 'pacotes', 'trabalhos', 'cardapios', 'instagram_posts', 'pedidos'];
 // Enquanto a tabela receitas não existir no banco (banco/receitas.sql), favoritos e pratos próprios ficam no aparelho.
 let receitasNoAparelho = false;
 const ehLocal = (tabela) => modoLocal || (tabela === 'receitas' && receitasNoAparelho);
@@ -152,12 +152,30 @@ export async function carregarTrabalhos() {
   return { clientes, cardapios, semTrabalhos: false, pacotes: pacotes.map((p) => ({ ...p, valor: p.valor == null ? null : Number(p.valor) })),
     trabalhos: trabalhos.map((t) => ({ ...t, hora_chegada: t.hora_chegada?.slice(0, 5) || null, hora_servir: t.hora_servir?.slice(0, 5) || null })) };
 }
-/** Fotos da página pública: carregadas só na tela que usa, porque são pesadas. */
-export async function carregarFotos() {
-  if (modoLocal) return [...lerLocal().fotos_pagina].sort((a, b) => a.ordem - b.ordem);
-  const { data, error } = await comPrazo(sb.from('fotos_pagina').select('id, ordem, legenda, imagem').order('ordem'));
+/** Posts, pedidos e situação da conexão com o Instagram. Sem o banco/instagram.sql, o resto do site segue funcionando. */
+export async function carregarInstagram() {
+  const vazio = { posts: [], pedidos: [], instagram: null };
+  if (modoLocal) { const d = lerLocal(); return { posts: d.instagram_posts, pedidos: d.pedidos, instagram: d.instagram || null, semInstagram: false }; }
+  const rs = await comPrazo(Promise.all([
+    sb.from('instagram_posts').select('*').order('publicado_em', { ascending: false }),
+    sb.from('pedidos').select('*').order('criado_em', { ascending: false }),
+    sb.rpc('situacao_instagram'),
+  ]));
+  if (rs.some((r) => ['42P01', 'PGRST205', 'PGRST202'].includes(r.error?.code))) return { ...vazio, semInstagram: true };
+  for (const r of rs) if (r.error) throw traduzErro(r.error);
+  return { posts: rs[0].data, pedidos: rs[1].data, instagram: rs[2].data, semInstagram: false };
+}
+/** Conectar, atualizar e desconectar acontecem dentro do banco: o código de acesso não volta para o site. */
+export async function acaoInstagram(funcao, corpo = {}) {
+  if (modoLocal) throw new Error('O Instagram só conecta com o banco online.');
+  const { data, error } = await comPrazo(sb.rpc(funcao, corpo), 25000, 'O Instagram demorou para responder. Tente de novo em alguns minutos.');
   if (error) throw traduzErro(error);
   return data;
+}
+export async function esconderPost(id, oculto) {
+  if (modoLocal) return salvar('instagram_posts', { id, oculto });
+  const { error } = await sb.from('instagram_posts').update({ oculto }).eq('id', id);
+  if (error) throw traduzErro(error);
 }
 
 // ---------- gravação ----------

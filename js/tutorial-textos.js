@@ -137,7 +137,7 @@ export const GUIAS = {
   trabalho: { exige: '.trab-abas', passos: [
     { alvo: '.principal section.cartao:nth-of-type(1)', titulo: 'O trabalho', texto: 'Aqui estão o cliente e o lugar. Toque no endereço para abrir o mapa, ou em Editar para mudar algo.' },
     { alvo: '#calendario', titulo: 'Lembrete no celular', texto: 'Coloca este trabalho no calendário do seu celular, que avisa você no dia.' },
-    { alvo: '.trab-abas', titulo: 'Quatro partes', texto: 'Cardápio, compras, roteiro e o que levar. Comece pelo cardápio: as outras partes usam o que estiver nele.' },
+    { alvo: '.trab-abas', titulo: 'As partes do trabalho', texto: 'Cardápio, compras, roteiro, o que levar e o post. Comece pelo cardápio: as outras usam o que estiver nele.' },
     { alvo: '#novoPrato', toque: true, titulo: 'Montar o cardápio', texto: 'Adicione um prato de cada vez. Se algum tiver algo a que o cliente é alérgico, aparece um aviso amarelo.' },
     { alvo: '[data-st="feito"]', titulo: 'Quando terminar', texto: 'Depois do trabalho, toque aqui para ele sair da lista do que falta fazer.' },
   ] },
@@ -233,13 +233,20 @@ export const GUIAS = {
     { alvo: 'pai:#reabrir', titulo: 'Fechou com algo errado?', texto: 'Por aqui dá para reabrir, corrigir as horas e fechar de novo.' },
   ] },
 
-  // ---------- página da Chef ----------
-  pagina: { exige: '#publicar', passos: [
-    { alvo: 'secao:Textos', titulo: 'Sua página na internet', texto: 'Serve para mostrar seu trabalho a novos clientes. Conte quem você é, o que faz e onde atende.' },
-    { alvo: 'campo:cardapios', titulo: 'Seus cardápios', texto: 'Escreva o título e, embaixo, um prato por linha. Deixe uma linha vazia antes do próximo cardápio.' },
-    { alvo: '#fpag button.primario', toque: true, titulo: 'Guardar os textos', texto: 'Salvar não publica nada. Você pode escrever hoje e mostrar só quando estiver do seu jeito.' },
-    { alvo: 'secao:Fotos', titulo: 'Fotos dos pratos', texto: 'Escolha fotos do celular. O cooky tira delas a informação de onde foram feitas.' },
-    { alvo: '#publicar', titulo: 'Mostrar para o mundo', texto: 'Este botão põe a página no ar ou tira. Enquanto estiver no ar, qualquer pessoa com o endereço pode ver.' },
+  // ---------- Instagram ----------
+  pagina: { exige: '#vitrine', passos: [
+    { alvo: '#ideias', toque: '[data-fazer]', titulo: 'Sem ideia do que postar?', texto: 'O cooky sugere pela época do ano e pelos seus trabalhos. Toque em Montar o post e a legenda já vem escrita.' },
+    { alvo: '#vitrine', titulo: 'Sua vitrine', texto: 'Uma página para os clientes, com os seus posts. Você continua postando no Instagram e ela se atualiza sozinha.' },
+    { alvo: '#publicar', titulo: 'Mostrar para o mundo', texto: 'Este botão põe a vitrine no ar ou tira. No ar, qualquer pessoa com o endereço pode ver e pedir orçamento.' },
+    { alvo: '#fpag', titulo: 'Os textos', texto: 'Conte quem você é, o que faz e onde atende. Depois toque em Salvar textos.' },
+  ] },
+  'instagram-pedidos': { exige: '[data-orcar]', passos: [
+    { alvo: '#pedidos', toque: '[data-orcar]', titulo: 'Chegou um pedido', texto: 'Alguém pediu orçamento pela vitrine. Toque em Fazer orçamento: a ficha e o formulário já vêm preenchidos.' },
+  ] },
+  post: { exige: '#montaPost', passos: [
+    { alvo: '#maisFotos', toque: true, titulo: 'Escolha as fotos', texto: 'Pegue do celular. O cooky ajusta o tamanho e coloca a sua logo no canto.' },
+    { alvo: 'campo:legendaPost', titulo: 'A legenda', texto: 'Já vem pronta, mas é sua: mude o que quiser. O nome do cliente nunca aparece.' },
+    { alvo: '#mandarPost', titulo: 'Levar para o Instagram', texto: 'A legenda é copiada e abre uma lista de aplicativos. Escolha o Instagram e cole a legenda lá.' },
   ] },
 
   // ---------- ajustes ----------
@@ -263,12 +270,12 @@ export function guiasDaTela(nome, arg) {
     case 'horas': return ['horas'];
     case 'receitas': return ['receitas'];
     case 'orcamentos': return !arg ? ['orcamentos'] : arg === 'valores' ? ['orcamento-valores'] : arg === 'novo' || arg.startsWith('editar-') ? ['orcamento-form'] : ['orcamento', 'orcamento-aceite'];
-    case 'agenda': return !arg ? ['agenda'] : arg === 'compras' ? ['compras'] : ['trabalho', 'cardapio-link', 'compras', 'roteiro-hora', 'roteiro', 'levar'];
+    case 'agenda': return !arg ? ['agenda'] : arg === 'compras' ? ['compras'] : ['trabalho', 'cardapio-link', 'compras', 'roteiro-hora', 'roteiro', 'levar', 'post'];
     case 'clientes': return arg ? ['cliente'] : ['clientes'];
     case 'financeiro': return ['financeiro'];
     case 'reembolsos': return ['reembolsos'];
     case 'fechamento': return arg ? ['fechar', 'fechado'] : ['fechamentos'];
-    case 'pagina': return ['pagina'];
+    case 'pagina': return arg ? ['post'] : ['instagram-pedidos', 'pagina'];
     case 'ajustes': return ['ajustes'];
     default: return ['inicio', 'ponto-aberto'];
   }

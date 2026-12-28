@@ -1,11 +1,11 @@
 // Cache do "esqueleto" do site para abrir rápido e funcionar com internet fraca.
 // Os dados vêm sempre do Supabase (rede); só os arquivos do site ficam em cache.
-const VERSAO = 'cooky-v5';
+const VERSAO = 'cooky-v6';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/regras.js', 'js/dados.js', 'js/relatorio.js',
   'receitas.css', 'js/receitas.js', 'js/pratos.js',
   'orcamentos.css', 'js/orcamentos.js', 'js/precificacao.js', 'js/nota-orcamento.js',
-  'trabalhos.css', 'js/cozinha.js', 'js/clientes.js', 'js/agenda.js', 'js/financeiro.js', 'js/pagina.js',
+  'trabalhos.css', 'js/cozinha.js', 'js/clientes.js', 'js/agenda.js', 'js/financeiro.js', 'js/pagina.js', 'instagram.css', 'js/post.js', 'js/ideias-post.js',
   'tutorial.css', 'js/tutorial.js', 'js/tutorial-textos.js',
   'publico.css', 'js/publico.js', 'chef.html', 'js/chef.js', 'cardapio.html', 'js/cardapio.js',
   'vendor/supabase.js', 'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js',
