@@ -67,6 +67,18 @@ export async function trocarSenha(nova) {
 export function aoMudarSessao(fn) {
   if (sb) sb.auth.onAuthStateChange((evento, sessao) => fn(evento, sessao));
 }
+/** O que a pessoa já viu do tutorial fica nos dados da conta dela (não precisa de tabela). */
+export async function lerTutorial() {
+  if (modoLocal) return null;
+  const { data, error } = await comPrazo(sb.auth.getUser(), 4000);
+  if (error) throw traduzErro(error);
+  return data.user?.user_metadata?.tutorial || null;
+}
+export async function salvarTutorial(estado) {
+  if (modoLocal) return;
+  const { error } = await sb.auth.updateUser({ data: { tutorial: estado } });
+  if (error) throw traduzErro(error);
+}
 function traduzErro(e) {
   const m = String(e.message || e);
   if (/Invalid login/i.test(m)) return new Error('E-mail ou senha incorretos.');

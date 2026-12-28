@@ -7,6 +7,7 @@ import { prepararAgenda, telaAgenda, ligarAgenda, resumoInicio, novoTrabalho } f
 import { prepararFinanceiro, telaFinanceiro, ligarFinanceiro } from './financeiro.js';
 import { prepararPagina, telaPagina, ligarPagina } from './pagina.js';
 import { criaReceitas, ICONE_RECEITAS } from './receitas.js';
+import { criaTutorial } from './tutorial.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
@@ -32,6 +33,7 @@ const ICONES = {
   mais: ic('<path d="M12 5v14M5 12h14"/>'),
   pino: ic('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   menu: ic('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
+  ajuda: ic('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.5h.01"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
 const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['pagina', 'Página da Chef'], ['ajustes', 'Ajustes']];
@@ -52,9 +54,12 @@ function abrirDialogo(html, aoMontar) {
   dlg.innerHTML = html;
   if (!dlg.open) dlg.showModal();
   aoMontar?.(dlg);
+  tutorial.dialogo(dlg);
 }
 const fecharDialogo = () => dlg.open && dlg.close();
 dlg.addEventListener('click', (e) => { if (e.target === dlg) fecharDialogo(); });
+
+const tutorial = criaTutorial({ D, esc, aviso });
 
 function confirmar(titulo, texto, rotulo = 'Confirmar', perigo = false) {
   return new Promise((ok) => {
@@ -110,7 +115,7 @@ function casca(conteudo, rota) {
       <div class="rodape">${esc(E.usuario?.email || '')}</div></nav>
     <main class="principal">
       <header class="topo"><img class="marca" src="assets/cooky-horizontal.png" alt="cooky">
-        <div class="direita">${D.modoLocal ? '<span class="selo alerta">modo local</span>' : ''}<img class="marca monograma" src="assets/lenita-monograma.png" alt="Chef Lenita Nogueira"></div></header>
+        <div class="direita"><button type="button" class="btn pequeno fantasma" id="comoUsar">${ICONES.ajuda}Como usar</button>${D.modoLocal ? '<span class="selo alerta">modo local</span>' : ''}<img class="marca monograma" src="assets/lenita-monograma.png" alt="Chef Lenita Nogueira"></div></header>
       ${D.modoLocal ? '<div class="faixa alerta">Modo local: os dados ficam só neste aparelho até o banco online ser configurado.</div>' : ''}
       ${conteudo}
     </main>
@@ -131,7 +136,9 @@ async function render() {
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
   const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota.nome);
+  $('#comoUsar').onclick = () => tutorial.reverTela(rota.nome, rota.arg);
   ligar[rota.nome]?.(rota.arg);
+  tutorial.tela(rota.nome, rota.arg);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
@@ -727,6 +734,10 @@ function telaAjustes() {
     <div class="botoes"><label class="btn">Importar planilha (.xlsx)<input type="file" id="arqXlsx" accept=".xlsx,.xls" hidden></label>
       <button class="btn" id="exportar">Baixar cópia (.xlsx)</button></div>
   </section>
+  <section class="cartao pilha"><h2>Explicações das telas</h2>
+    <label class="orc-marca"><input type="checkbox" id="tutLigado" ${tutorial.ligado() ? 'checked' : ''}> <span>Mostrar os balões no primeiro acesso de cada tela</span></label>
+    <div><button class="btn" id="tutDeNovo">Ver tudo de novo</button></div>
+  </section>
   <section class="cartao pilha"><h2>Conta</h2>
     <p class="mudo" style="margin:0">${esc(E.usuario?.email || '')}</p>
     ${D.modoLocal ? '' : '<div class="botoes"><button class="btn" id="trocaSenha">Trocar senha</button><button class="btn perigo" id="sair">Sair</button></div>'}
@@ -760,6 +771,8 @@ ligar.ajustes = () => {
   };
   $('#arqXlsx').onchange = (e) => importarPlanilha(e.target.files[0]);
   $('#exportar').onclick = exportar;
+  $('#tutLigado').onchange = (e) => { tutorial.liga(e.target.checked); aviso(e.target.checked ? 'Explicações ligadas' : 'Explicações desligadas'); };
+  $('#tutDeNovo').onclick = () => { tutorial.recomeca(); location.hash = '#inicio'; };
   const s = $('#sair'); if (s) s.onclick = async () => { await D.sair(); location.reload(); };
   const ts = $('#trocaSenha'); if (ts) ts.onclick = () => formNovaSenha();
 };
@@ -898,7 +911,7 @@ function telaErro(msg) {
 async function iniciarSessao() {
   try { E.usuario = await D.usuarioAtual(); } catch (e) { return telaErro(e.message); }
   if (!E.usuario) return telaLogin();
-  try { await recarregar(); } catch (e) {
+  try { await Promise.all([recarregar(), tutorial.iniciar(E.usuario)]); } catch (e) {
     if (/permiss/i.test(e.message)) { await D.sair(); return telaLogin(esc(e.message)); }
     return telaErro(e.message);
   }
@@ -907,7 +920,7 @@ async function iniciarSessao() {
 
 D.aoMudarSessao((evento) => {
   if (evento === 'PASSWORD_RECOVERY') setTimeout(formNovaSenha, 300);
-  if (evento === 'SIGNED_OUT') telaLogin();
+  if (evento === 'SIGNED_OUT') { tutorial.parar(); telaLogin(); }
 });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible' && E.usuario && !dlg.open) { try { await recarregar(); render(); } catch { /* sem rede */ } }
