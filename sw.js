@@ -1,6 +1,6 @@
 // Cache do "esqueleto" do site para abrir rápido e funcionar com internet fraca.
 // Os dados vêm sempre do Supabase (rede); só os arquivos do site ficam em cache.
-const VERSAO = 'cooky-v6';
+const VERSAO = 'cooky-v7';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/regras.js', 'js/dados.js', 'js/relatorio.js',
   'receitas.css', 'js/receitas.js', 'js/pratos.js',

@@ -169,6 +169,7 @@ export async function carregarInstagram() {
 export async function acaoInstagram(funcao, corpo = {}) {
   if (modoLocal) throw new Error('O Instagram só conecta com o banco online.');
   const { data, error } = await comPrazo(sb.rpc(funcao, corpo), 25000, 'O Instagram demorou para responder. Tente de novo em alguns minutos.');
+  if (error?.code === 'PGRST202') throw new Error('O banco está desatualizado. O André precisa rodar de novo o arquivo banco/instagram.sql no Supabase.');
   if (error) throw traduzErro(error);
   return data;
 }

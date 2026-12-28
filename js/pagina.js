@@ -22,7 +22,8 @@ export function avisosInstagram() {
   if (!X || X.E.semInstagram) return '';
   const n = novos(), usa = !(X.E.config.menuOcultas || []).includes('pagina') && (X.E.instagram || pagina().publicada);
   const i = usa ? ideias()[0] : null;
-  return `${n.length ? `<div class="faixa alerta"><a href="#pagina">${n.length === 1 ? `Novo pedido de orçamento de ${X.esc(n[0].nome)}` : `${n.length} pedidos de orçamento novos`}</a></div>` : ''}${i ? `<div class="faixa info">Para postar hoje: <a href="#pagina">${X.esc(i.titulo)}</a></div>` : ''}`;
+  const c = X.E.instagram;
+  return `${c && perto(c) ? `<div class="faixa alerta">O acesso ao Instagram ${venceu(c) ? 'venceu' : `vence em ${new Date(c.vence_em).toLocaleDateString('pt-BR')}`}. O André precisa <a href="#pagina">conectar de novo</a>.</div>` : ''}${n.length ? `<div class="faixa alerta"><a href="#pagina">${n.length === 1 ? `Novo pedido de orçamento de ${X.esc(n[0].nome)}` : `${n.length} pedidos de orçamento novos`}</a></div>` : ''}${i ? `<div class="faixa info">Para postar hoje: <a href="#pagina">${X.esc(i.titulo)}</a></div>` : ''}`;
 }
 
 export function telaPagina(arg) {
@@ -93,19 +94,27 @@ function blocoTextos(p) {
 }
 
 // ---------- conexão ----------
+const venceu = (i) => !!i.vence_em && new Date(i.vence_em) < new Date();
+/** Faltando 14 dias sem renovação, vale avisar: depois de vencido, só com um código novo. */
+const perto = (i) => !!i.vence_em && new Date(i.vence_em) - Date.now() < 14 * 864e5;
 function blocoConexao() {
   const i = X.E.instagram, passos = `<ol class="passos">
-      <li>Abra <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> no computador e entre com uma conta do Facebook.</li>
-      <li>Toque em <b>Create App</b>. Em caso de uso, escolha <b>Other</b>, depois o tipo <b>Business</b>, e dê o nome Cooky.</li>
-      <li>Na lista de produtos, em <b>Instagram</b>, toque em <b>Set up</b>.</li>
-      <li>No menu, abra <b>Instagram &gt; API setup with Instagram login</b>, adicione a conta da Chef e entre com ela.</li>
-      <li>Ao lado da conta, toque em <b>Generate token</b>, copie o código e cole aqui.</li></ol>
+      <li>Abra <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> no computador e entre no seu aplicativo. Ele precisa estar ligado a um portfólio empresarial e ter o caso de uso <b>Manage messaging &amp; content on Instagram</b>.</li>
+      <li>Em <b>Use cases</b>, toque em <b>Customize</b> nesse caso de uso e abra <b>API setup with Unified login</b>.</li>
+      <li>Em <b>Generate access tokens</b>, toque em <b>Add account</b> e convide a conta da Chef como <b>Instagram Tester</b>.</li>
+      <li>Na conta dela, pelo site do Instagram, aceite em <b>Configurações &gt; Permissões do site &gt; Apps e sites &gt; Convites de teste</b>.</li>
+      <li>De volta ao painel, toque em <b>Generate token</b>, entre com a conta dela e aceite as permissões. A única que o Cooky usa é <b>instagram_basic</b>.</li>
+      <li>Copie o código na hora, porque ele aparece uma vez só, e cole aqui.</li></ol>
       <p class="fraco">A conta precisa ser profissional e pública. O código dá acesso à conta: não mande por mensagem. Ele fica guardado só no banco.</p>`;
-  const form = `<form id="ftoken" class="pilha" autocomplete="off"><label class="campo"><span>Código de acesso</span><input type="password" name="token" autocomplete="off" required></label><button class="btn primario">Conectar</button></form>`;
+  const form = `<form id="ftoken" class="pilha" autocomplete="off"><label class="campo"><span>Código de acesso</span><input type="password" name="token" autocomplete="off" required></label>
+    <details><summary>O código vence em 60 dias?</summary><label class="campo"><span>Chave secreta do aplicativo (opcional)</span><input type="password" name="segredo" autocomplete="off"><small class="fraco">Com ela, o Cooky renova o acesso sozinho. Fica em App settings &gt; Basic &gt; App secret. Se o código não vence, deixe vazio.</small></label></details>
+    <button class="btn primario">Conectar</button></form>`;
   if (!i) return `<section class="cartao pilha" id="conexao"><h2>Conectar o Instagram</h2><p class="fraco" style="margin:0">Feito uma vez só, pelo André. Depois os posts aparecem na vitrine sozinhos.</p><details><summary>Passo a passo</summary>${passos}</details>${form}</section>`;
-  const vencido = i.vence_em < new Date().toISOString();
+  const vencido = venceu(i);
+  const prazo = i.sem_prazo ? 'Este acesso não vence.' : !i.vence_em ? 'A Meta não informou até quando este acesso vale. Se ele parar, o Cooky avisa aqui.' : `Este acesso vale até ${new Date(i.vence_em).toLocaleDateString('pt-BR')}${i.renova_sozinho ? ' e o Cooky renova sozinho.' : '. Para renovar sozinho, conecte de novo com a chave secreta do aplicativo.'}`;
   return `<section class="cartao pilha" id="conexao"><h2>Conexão</h2>${i.erro || vencido ? `<div class="faixa alerta" style="margin:0">${X.esc(vencido ? 'O acesso venceu. Gere um código novo e conecte outra vez.' : i.erro)}</div>` : ''}
     <p class="fraco" style="margin:0">${i.sincronizado_em ? `Posts atualizados em ${quando(i.sincronizado_em)}.` : 'Ainda não buscou os posts.'} O cooky busca os novos a cada 6 horas.</p>
+    <p class="fraco" style="margin:0">${prazo}</p>
     <div class="botoes"><button class="btn" id="atualizarInsta">Buscar agora</button></div>
     <details><summary>Trocar ou desligar a conexão</summary>${passos}${form}<div class="botoes" style="margin-top:12px"><button class="btn perigo fantasma" id="desligarInsta">Desligar o Instagram</button></div></details></section>`;
 }
@@ -135,7 +144,7 @@ export function ligarPagina(arg) {
   };
   const cp = $('#copiarPagina'); if (cp) cp.onclick = () => X.copiar(endereco());
   const ft = $('#ftoken'); if (ft) ft.onsubmit = async (ev) => { ev.preventDefault(); const b = ft.querySelector('button'); b.disabled = true; aviso('Falando com o Instagram…');
-    try { await tenta(async () => { await D.acaoInstagram('conectar_instagram', { p_token: ft.token.value }); await refaz(); }, 'Instagram conectado'); } catch { b.disabled = false; } };
+    try { await tenta(async () => { await D.acaoInstagram('conectar_instagram', { p_token: ft.token.value, p_segredo: ft.segredo.value }); await refaz(); }, 'Instagram conectado'); } catch { b.disabled = false; } };
   const at = $('#atualizarInsta'); if (at) at.onclick = async () => { at.disabled = true; aviso('Buscando os posts…'); try { await tenta(async () => { const r = await D.acaoInstagram('atualizar_instagram'); await refaz(); aviso(r?.erro || 'Posts atualizados', !!r?.erro); }); } catch { at.disabled = false; } };
   const de = $('#desligarInsta'); if (de) de.onclick = async () => { if (await X.confirmar('Desligar o Instagram?', 'Os posts saem da vitrine. A conta e os posts no Instagram não mudam.', 'Desligar', true)) tenta(async () => { await D.acaoInstagram('desconectar_instagram'); await refaz(); }, 'Instagram desligado'); };
 }
