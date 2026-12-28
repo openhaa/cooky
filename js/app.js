@@ -2,17 +2,19 @@ import * as R from './regras.js';
 import * as D from './dados.js';
 import * as P from './relatorio.js';
 import { prepararOrcamentos, telaOrcamentos, ligarOrcamentos } from './orcamentos.js';
+import { criaReceitas, ICONE_RECEITAS } from './receitas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const dlg = $('#dialogo');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], config: R.CONFIG_PADRAO, periodoSel: null };
+const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], config: R.CONFIG_PADRAO, periodoSel: null };
 
 // ---------- ícones ----------
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONES = {
+  receitas: ICONE_RECEITAS,
   inicio: ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   horas: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   reembolsos: ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
@@ -21,9 +23,12 @@ const ICONES = {
   ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   mais: ic('<path d="M12 5v14M5 12h14"/>'),
   pino: ic('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  menu: ic('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
-const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['orcamentos', 'Orçamentos'], ['ajustes', 'Ajustes']];
+const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['ajustes', 'Ajustes']];
+// No celular cabem 5 itens. Com mais abas que isso, a barra mostra estas e junta as demais em "Mais".
+const ABAS_CELULAR = ['inicio', 'horas', 'receitas', 'orcamentos'];
 
 // ---------- utilidades de tela ----------
 let timerAviso;
@@ -88,24 +93,36 @@ function rotaAtual() {
   return { nome, arg };
 }
 function casca(conteudo, rota) {
-  const nav = (cls) => ABAS.map(([id, nome]) => `<a href="#${id}" class="${rota === id ? 'ativa' : ''}">${ICONES[id]}<span>${nome}</span></a>`).join('');
+  const item = ([id, nome]) => `<a href="#${id}" class="${rota === id ? 'ativa' : ''}" ${rota === id ? 'aria-current="page"' : ''}>${ICONES[id]}<span>${nome}</span></a>`;
+  const cabeTudo = ABAS.length <= 5;
+  const naBarra = cabeTudo ? ABAS : ABAS.filter(([id]) => ABAS_CELULAR.includes(id));
+  const mais = cabeTudo ? '' : `<button type="button" id="abrirMais" aria-haspopup="dialog" class="${naBarra.some(([id]) => id === rota) ? '' : 'ativa'}">${ICONES.menu}<span>Mais</span></button>`;
   return `<div class="casca">
-    <nav class="lateral"><img src="assets/logo-lilas.png" alt="Chef Lenita Nogueira">${nav()}
+    <nav class="lateral" aria-label="Menu"><a class="logo" href="#inicio"><img src="assets/cooky-logo.png" alt="cooky by Chef Lenita Nogueira"></a>${ABAS.map(item).join('')}
       <div class="rodape">${esc(E.usuario?.email || '')}</div></nav>
     <main class="principal">
-      <header class="topo"><img class="marca" src="assets/logo-lilas.png" alt="Chef Lenita Nogueira"><div class="usuario">${D.modoLocal ? '<span class="selo alerta">modo local</span>' : ''}</div></header>
+      <header class="topo"><img class="marca" src="assets/cooky-horizontal.png" alt="cooky">
+        <div class="direita">${D.modoLocal ? '<span class="selo alerta">modo local</span>' : ''}<img class="marca monograma" src="assets/lenita-monograma.png" alt="Chef Lenita Nogueira"></div></header>
       ${D.modoLocal ? '<div class="faixa alerta">Modo local: os dados ficam só neste aparelho até o banco online ser configurado.</div>' : ''}
       ${conteudo}
     </main>
-    <nav class="abas">${nav()}</nav>
+    <nav class="abas" aria-label="Menu" style="--abas-n:${naBarra.length + (mais ? 1 : 0)}">${naBarra.map(item).join('')}${mais}</nav>
   </div>`;
+}
+function abrirMais(rota) {
+  const resto = ABAS.filter(([id]) => !ABAS_CELULAR.includes(id));
+  abrirDialogo(`<h2>Mais</h2><nav class="menu-mais">${resto.map(([id, nome]) => `<a href="#${id}" class="${rota === id ? 'ativa' : ''}">${ICONES[id]}<span>${nome}</span></a>`).join('')}</nav>
+    <div class="acoes"><button class="btn fantasma" data-fechar>Fechar</button></div>`, (d) => {
+    d.querySelectorAll('.menu-mais a, [data-fechar]').forEach((el) => el.addEventListener('click', fecharDialogo));
+  });
 }
 
 async function render() {
   const rota = rotaAtual();
-  const telas = { inicio: telaInicio, horas: telaHoras, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, ajustes: telaAjustes };
+  const telas = { inicio: telaInicio, horas: telaHoras, receitas: receitas.tela, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, ajustes: telaAjustes };
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
+  const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota.nome);
   ligar[rota.nome]?.(rota.arg);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -147,7 +164,7 @@ function telaInicio() {
   return `
     ${pendentesFechar.map((p) => `<div class="faixa info">O período de <b>${esc(p.nome)}</b> terminou. <a href="#fechamento/${p.referencia}">Fechar e gerar o relatório</a></div>`).join('')}
     <section class="cartao destaque ponto">
-      <div class="fraco">${R.diaSemana(hoje)}, ${R.dataBR(hoje)}</div>
+      <div class="detalhe">${R.diaSemana(hoje)}, ${R.dataBR(hoje)}</div>
       <div class="relogio" id="relogio">${R.agoraHHMM()}</div>
       <div class="estado">${esc(estado)}</div>
       ${outroDia}
@@ -176,6 +193,8 @@ function telaInicio() {
 }
 
 const ligar = {};
+const receitas = criaReceitas({ E, D, R, esc, tenta, abrirDialogo, fecharDialogo, confirmar, render });
+ligar.receitas = receitas.ligar;
 ligar.inicio = () => {
   const r = $('#relogio');
   const t = setInterval(() => { if (!document.body.contains(r)) return clearInterval(t); r.textContent = R.agoraHHMM(); }, 15000);
@@ -310,7 +329,7 @@ function telaHoras() {
       <div class="linha"><span class="mudo">${lancs.length} lançamentos</span><span class="num" style="font-size:1.3rem;font-weight:700">${R.minParaHHMM(total)}</span></div>
     </section>
     <section class="cartao">
-      ${lancs.length ? `<ul class="lista">${lancs.map(itemLanc).join('')}</ul>` : '<div class="vazio">Nenhuma hora lançada neste período.</div>'}
+      ${lancs.length ? `<ul class="lista">${lancs.map(itemLanc).join('')}</ul>` : '<div class="vazio"><img src="assets/lenita-ilustracao.png" alt="">Nenhuma hora lançada neste período.</div>'}
     </section>
     ${fechado ? '' : `<button class="fab" id="novo" aria-label="Lançar horas">${ICONES.mais}</button>`}`;
 }
@@ -793,7 +812,8 @@ async function exportar() {
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.despesas.map((x) => ({ Data: R.dataBR(x.data), Tipo: x.tipo, Descrição: x.descricao, Valor: Number(x.valor) }))), 'Reembolsos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.fechamentos.map((f) => ({ Período: f.referencia, Início: R.dataBR(f.inicio), Fim: R.dataBR(f.fim), Horas: R.minParaHHMM(f.minutos || 0), 'Valor da nota': Number(f.valor_nota), Situação: nomeEtapa(f.status), 'Nº NFS-e': f.nfse_numero || '', 'Pago em': R.dataBR(f.pago_em) }))), 'Fechamentos');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.orcamentos.map((o) => ({ Número: o.numero, Cliente: o.cliente?.nome || '', 'CPF/CNPJ': o.cliente?.documento || '', Tipo: o.tipo, Data: R.dataBR(o.data_servico), Valor: o.valor, Situação: o.status, 'Nº da nota': o.nota_numero || '', 'Pago em': R.dataBR(o.pago_em) }))), 'Orçamentos');
-    X.writeFile(wb, `Horas Chef Lenita - copia ${R.hojeLocal()}.xlsx`);
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(E.receitas.map((x) => ({ Prato: x.nome, 'Prato próprio': x.codigo ? 'não' : 'sim', Favorito: x.favorito ? 'sim' : 'não', Anotação: x.anotacao || '', Ideia: x.dados?.ideia || '', Ingredientes: (x.dados?.ingredientes || []).join(', '), Variação: x.dados?.variacao || '' }))), 'Receitas');
+    X.writeFile(wb, `cooky - copia ${R.hojeLocal()}.xlsx`);
   });
 }
 
@@ -802,8 +822,10 @@ async function exportar() {
 // ======================================================================
 function telaLogin(msg = '') {
   let ultimo = ''; try { ultimo = localStorage.getItem('ultimo-email') || ''; } catch { /* ok */ }
-  app.innerHTML = `<div class="login"><div class="caixa">
-    <img src="assets/logo-lilas.png" alt="Chef Lenita Nogueira">
+  app.innerHTML = `<div class="login com-chef">
+    <div class="boas-vindas"><img src="assets/lenita-ilustracao.png" alt="Ilustração da Chef Lenita com fouet e colher de pau"><p class="detalhe">A cozinha da Chef Lenita, organizada.</p></div>
+    <div class="caixa">
+    <img src="assets/cooky-logo.png" alt="cooky by Chef Lenita Nogueira">
     <form id="flogin" class="cartao pilha">
       <h2>Entrar</h2>
       <div id="loginMsg">${msg ? `<div class="faixa info">${msg}</div>` : ''}</div>

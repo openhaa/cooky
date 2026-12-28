@@ -42,7 +42,7 @@ export async function pdfProposta(o, cfg) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 18, roxo = [59, 25, 84], cinza = [90, 90, 100];
   try {
-    const b = await (await fetch('assets/logo-roxo.png')).blob();
+    const b = await (await fetch('assets/lenita-logo.png')).blob();
     const url = await new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = erro; f.readAsDataURL(b); });
     doc.addImage(url, 'PNG', M, 12, 42, 28.4);
   } catch { /* segue sem logo */ }
