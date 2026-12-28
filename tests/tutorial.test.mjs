@@ -20,7 +20,7 @@ test('o que é comum só é explicado uma vez', () => {
   assert.equal(temPeriodo(['c:periodo']), false);
 });
 test('toda tela aponta para guias que existem, e todo guia é usado', () => {
-  const args = { fechamento: [undefined, '2026-11'], orcamentos: [undefined, 'novo', 'valores', 'editar-1', '1'], agenda: [undefined, 'compras', '1'], clientes: [undefined, '1'] };
+  const args = { pagina: [undefined, 'post-1'], fechamento: [undefined, '2026-11'], orcamentos: [undefined, 'novo', 'valores', 'editar-1', '1'], agenda: [undefined, 'compras', '1'], clientes: [undefined, '1'] };
   const usados = new Set();
   for (const t of ['inicio', 'horas', 'receitas', 'orcamentos', 'agenda', 'clientes', 'financeiro', 'reembolsos', 'fechamento', 'pagina', 'ajustes']) for (const a of args[t] || [undefined]) guiasDaTela(t, a).forEach((g) => usados.add(g));
   for (const f of ['fl', 'fe', 'fd', 'fp', 'fnota', 'ftr', 'fdc', 'fpr', 'fcli', 'fpac']) guiaDoFormulario(f).forEach((g) => usados.add(g));

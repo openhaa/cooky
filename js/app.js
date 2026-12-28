@@ -5,7 +5,7 @@ import { prepararOrcamentos, telaOrcamentos, ligarOrcamentos } from './orcamento
 import { prepararClientes, telaClientes, ligarClientes } from './clientes.js';
 import { prepararAgenda, telaAgenda, ligarAgenda, resumoInicio, novoTrabalho } from './agenda.js';
 import { prepararFinanceiro, telaFinanceiro, ligarFinanceiro } from './financeiro.js';
-import { prepararPagina, telaPagina, ligarPagina } from './pagina.js';
+import { prepararPagina, telaPagina, ligarPagina, avisosInstagram } from './pagina.js';
 import { criaReceitas, ICONE_RECEITAS } from './receitas.js';
 import { criaTutorial } from './tutorial.js';
 
@@ -14,7 +14,7 @@ const app = $('#app');
 const dlg = $('#dialogo');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], orcamentos: [], clientes: [], pacotes: [], trabalhos: [], cardapios: [], config: R.CONFIG_PADRAO, periodoSel: null };
+const E = { usuario: null, lancamentos: [], despesas: [], fechamentos: [], receitas: [], orcamentos: [], clientes: [], pacotes: [], trabalhos: [], cardapios: [], posts: [], pedidos: [], instagram: null, config: R.CONFIG_PADRAO, periodoSel: null };
 
 // ---------- ícones ----------
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -27,7 +27,7 @@ const ICONES = {
   agenda: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
   clientes: ic('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.5-3.8 3-6 6.500-6s6 2.200 6.500 6"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>'),
   financeiro: ic('<path d="M4 20V4M4 20h16"/><path d="M8.500 16v-4M13 16V8M17.500 16v-6"/>'),
-  pagina: ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.600 3.800 5.600 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.600-3.800-9S9.500 5.600 12 3z"/>'),
+  pagina: ic('<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M16.800 7.200h.01"/>'),
   fechamento: ic('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14l2 2 4-4"/>'),
   ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   mais: ic('<path d="M12 5v14M5 12h14"/>'),
@@ -36,7 +36,7 @@ const ICONES = {
   ajuda: ic('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.5h.01"/>'),
   copiar: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
 };
-const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['pagina', 'Página da Chef'], ['ajustes', 'Ajustes']];
+const ABAS = [['inicio', 'Início'], ['horas', 'Horas'], ['receitas', 'Receitas'], ['orcamentos', 'Orçamentos'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro'], ['reembolsos', 'Reembolsos'], ['fechamento', 'Fechamento'], ['pagina', 'Instagram'], ['ajustes', 'Ajustes']];
 // No celular cabem 5 itens. Com mais abas que isso, a barra mostra estas e junta as demais em "Mais".
 const ABAS_CELULAR = ['inicio', 'horas', 'receitas', 'orcamentos'];
 // Telas escondidas em Ajustes saem só do menu: os dados ficam e os atalhos entre telas continuam abrindo.
@@ -96,7 +96,7 @@ async function carregaPdf() { await carregaScript('vendor/jspdf.umd.min.js'); aw
 
 // ---------- dados ----------
 async function recarregar() {
-  const partes = await Promise.all([D.carregarTudo(), D.carregarOrcamentos(), D.carregarTrabalhos()]);
+  const partes = await Promise.all([D.carregarTudo(), D.carregarOrcamentos(), D.carregarTrabalhos(), D.carregarInstagram()]);
   Object.assign(E, ...partes);
 }
 const fechamentoDe = (ref) => E.fechamentos.find((f) => f.referencia === ref);
@@ -203,7 +203,7 @@ function telaInicio() {
       ${aberto ? `<p class="fraco" style="margin:12px 0 0"><a href="#" data-editar="${aberto.id}">Esqueceu algum horário? Ajustar horários</a></p>` : ''}
     </section>
 
-    ${resumoInicio()}
+    ${avisosInstagram()}${resumoInicio()}
     <section class="cartao">
       <div class="linha"><h2>Período de ${esc(per.nome)}</h2><a class="btn pequeno fantasma" href="#horas">Ver horas</a></div>
       <p class="fraco" style="margin:2px 0 12px">${R.dataBR(per.inicio)} a ${R.dataBR(per.fim)}</p>

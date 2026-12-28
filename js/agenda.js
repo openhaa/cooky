@@ -5,6 +5,8 @@ import * as L from './pratos.js';
 import { TIPOS } from './precificacao.js';
 import { telefoneWhats } from './nota-orcamento.js';
 import { campo as campoBase, area as areaBase, selosAlimentares, semTabelas } from './clientes.js';
+import { telaPost, ligarPost } from './post.js';
+import { legendaDoTrabalho } from './ideias-post.js';
 
 let X, mes = null, aba = 'cardapio', ultimo = null;
 export function prepararAgenda(u) {
@@ -151,11 +153,14 @@ function formTrabalho(t) {
 }
 
 // ---------- detalhe ----------
-const ABAS = [['cardapio', 'Cardápio'], ['compras', 'Compras'], ['roteiro', 'Roteiro'], ['levar', 'Levar']];
+const ABAS = [['cardapio', 'Cardápio'], ['compras', 'Compras'], ['roteiro', 'Roteiro'], ['levar', 'Levar'], ['post', 'Post']];
+/** Abre o trabalho direto numa das partes. */
+export function abrirNaAba(id, qual) { ultimo = id; aba = qual; if (location.hash === '#agenda/' + id) X.render(); else location.hash = '#agenda/' + id; }
+const dadosPost = (t) => ({ chave: 'trabalho-' + t.id, legenda: legendaDoTrabalho(t, X.E.config.pagina?.regiao) });
 function telaDetalhe(t) {
   if (ultimo !== t.id) { ultimo = t.id; aba = 'cardapio'; }
   const c = cliente(t), end = local(t), dias = K.diasDoTrabalho(t), p = X.E.pacotes.find((x) => x.id === t.pacote_id), selos = c ? selosAlimentares(c) : '';
-  const corpo = { cardapio: abaCardapio, compras: (x) => blocoCompras([x]), roteiro: abaRoteiro, levar: abaLevar }[aba](t);
+  const corpo = { cardapio: abaCardapio, compras: (x) => blocoCompras([x]), roteiro: abaRoteiro, levar: abaLevar, post: (x) => telaPost(X, dadosPost(x)) }[aba](t);
   return `<a href="#agenda" class="btn pequeno fantasma" style="margin-bottom:8px">‹ Agenda</a>
     <div class="linha"><h1>${X.esc(t.titulo)}</h1>${selo(t)}</div>
     <p class="mudo" style="margin:4px 0 10px">${R.diaSemana(t.data)}, ${R.dataBR(t.data)}${dias.length > 1 ? ` a ${R.dataBR(t.data_fim)} (${dias.length} dias)` : ''}${t.hora_servir ? `, servir às ${t.hora_servir}` : ''}${t.dados?.pessoas ? `, ${t.dados.pessoas} pessoas` : ''}</p>
@@ -321,6 +326,7 @@ export function ligarAgenda(arg) {
     const cp = $('#copiarLink'); if (cp) cp.onclick = () => X.copiar(mensagemLink(t, cardapioDe(t)));
   }
   if (aba === 'roteiro') { const h = $('#informarHora'); if (h) h.onclick = () => formTrabalho(t); }
+  if (aba === 'post') return ligarPost(X, dadosPost(t));
   if (aba === 'levar') {
     const l = () => t.dados?.levar || [];
     app.querySelectorAll('[data-levar]').forEach((b) => { b.onchange = () => gravaDados(t, { levar: l().map((x, i) => (i === Number(b.dataset.levar) ? { ...x, ok: b.checked } : x)) }); });

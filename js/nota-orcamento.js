@@ -30,16 +30,25 @@ function condicoes(o) {
   if (e.cancelamento?.trim()) l.push(e.cancelamento.trim());
   return l;
 }
-export function mensagemProposta(o) {
+export function mensagemProposta(o, linkPratos = '') {
   const nome = (o.cliente?.nome || '').trim();
   const primeiro = digitos(o.cliente?.documento).length === 14 ? nome : nome.split(/\s+/)[0];
   const porUnid = o.tipo === 'marmita' ? ` (${R.moeda(o.valor / o.resultado.unidades)} por marmita)` : '';
   return [`Olá${primeiro ? ', ' + primeiro : ''}! Segue a proposta:`, '', ...itensProposta(o).map(([k, v]) => `${k}: ${v}`), '',
-    `Valor total: ${R.moeda(o.valor)}${porUnid}`, ...condicoes(o), '', 'Qualquer dúvida, fico à disposição.', 'Lenita Nogueira, Chef de Cozinha'].join('\n');
+    `Valor total: ${R.moeda(o.valor)}${porUnid}`, ...condicoes(o), ...(linkPratos ? ['', `Veja alguns pratos meus: ${linkPratos}`] : []), '', 'Qualquer dúvida, fico à disposição.', 'Lenita Nogueira, Chef de Cozinha'].join('\n');
 }
 export const nomePdf = (o) => `Proposta ${o.numero} - Chef Lenita Nogueira.pdf`;
 
-export async function pdfProposta(o, cfg) {
+/** Quadrado do meio da foto. Se o Instagram não deixar copiar a imagem, volta null e a proposta leva só o link. */
+async function fotoParaPdf(url) {
+  try {
+    const b = await createImageBitmap(await (await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })).blob());
+    const l = Math.min(b.width, b.height), c = document.createElement('canvas'); c.width = c.height = 600;
+    c.getContext('2d').drawImage(b, (b.width - l) / 2, (b.height - l) / 2, l, l, 0, 0, 600, 600);
+    return c.toDataURL('image/jpeg', 0.82);
+  } catch { return null; }
+}
+export async function pdfProposta(o, cfg, { posts = [], link = '' } = {}) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 18, roxo = [59, 25, 84], cinza = [90, 90, 100];
@@ -65,6 +74,16 @@ export async function pdfProposta(o, cfg) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...cinza);
   const pix = cfg.contratada.pix ? [`Pagamento por PIX: ${cfg.contratada.pix}.`] : [];
   doc.text(doc.splitTextToSize([...condicoes(o), ...pix].join('\n'), W - 2 * M), M, y);
+  if (posts.length) {
+    const fotos = (await Promise.all(posts.map(async (p) => ({ p, img: p.imagem ? await fotoParaPdf(p.imagem) : null })))).filter((x) => x.img);
+    y += doc.splitTextToSize([...condicoes(o), ...pix].join('\n'), W - 2 * M).length * 4.5 + 8;
+    if (y + (fotos.length ? 56 : 8) > 280) { doc.addPage(); y = 24; }
+    doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(...roxo); doc.text('Alguns pratos', M, y);
+    fotos.forEach(({ p, img }, i) => { const x = M + i * 44; doc.addImage(img, 'JPEG', x, y + 4, 42, 42); doc.link(x, y + 4, 42, 42, { url: p.permalink }); });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(59, 89, 120);
+    doc.textWithLink('Ver as fotos na internet', M, y + (fotos.length ? 52 : 6), { url: link.split('\n')[0] });
+    doc.setTextColor(...cinza);
+  }
   doc.setFontSize(9); doc.text('Lenita Nogueira · Chef de Cozinha', M, 287);
   return doc.output('blob');
 }

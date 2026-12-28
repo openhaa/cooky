@@ -18,6 +18,17 @@ const txt = (v) => (v ? String(v).replace('.', ',') : '');
 const plural = (q, u) => `${q} ${u}${q === 1 ? '' : 's'}`;
 
 // ---------- lista ----------
+/** Pedido que chegou pela vitrine: abre o formulário já preenchido. Ela confere e fecha o preço. */
+export function orcamentoDoPedido(p) {
+  const tipo = PRESETS[p.tipo] ? p.tipo : 'outro';
+  rascunho = { chave: 'novo', id: null, pedido: p.id, valorManual: 0, cliente: { nome: p.nome, whatsapp: p.whatsapp, municipio: p.dados?.cidade || '' },
+    entrada: { ...C.ENTRADA_PADRAO, ...PRESETS[tipo], tipo, data: p.data_evento || '', quantidade: p.pessoas || PRESETS[tipo].quantidade, descricao: '', validadeDias: 7, sinalPct: 50, cancelamento: N.CANCELAMENTO_PADRAO } };
+  if (location.hash === '#orcamentos/novo') X.render(); else location.hash = '#orcamentos/novo';
+}
+function avisoPedido(id) {
+  const p = (X.E.pedidos || []).find((x) => x.id === id); if (!p) return '';
+  return `<div class="faixa info"><b>Pedido de ${X.esc(p.nome)}</b>${p.dados?.mensagem ? `: “${X.esc(p.dados.mensagem)}”` : ''}${p.dados?.alergias ? `<br><b>Alergias ou restrições:</b> ${X.esc(p.dados.alergias)}` : ''}<br>Confira as horas e os custos antes de salvar.</div>`;
+}
 export function telaOrcamentos(arg) {
   if (X.E.semOrcamentos) return telaSemTabela();
   if (arg === 'novo' || arg?.startsWith('editar-')) return telaFormulario(arg);
@@ -87,6 +98,7 @@ function telaFormulario(arg) {
   const antigos = clientesAnteriores();
   return `<a href="#orcamentos${id ? '/' + X.esc(id) : ''}" class="btn pequeno fantasma" style="margin-bottom:8px">‹ Voltar</a>
   <h1 style="margin-bottom:14px">${id ? 'Editar orçamento' : 'Novo orçamento'}</h1>
+  ${rascunho.pedido ? avisoPedido(rascunho.pedido) : ''}
   <form id="forc" class="orc-grade" autocomplete="off">
    <div>
     <section class="cartao pilha"><h2>O trabalho</h2>
@@ -223,7 +235,7 @@ const linhaCopia = ([r, v], i) => `<div class="copiavel"><div><div class="r">${X
 function telaDetalhe(o) {
   const c = o.cliente || {}, r = o.resultado, nf = N.dadosNota(o, X.E.config);
   const idx = ETAPAS.findIndex((e) => e[0] === o.status);
-  const tel = N.telefoneWhats(c.whatsapp), msg = N.mensagemProposta(o);
+  const tel = N.telefoneWhats(c.whatsapp), msg = N.mensagemProposta(o, linkDosPosts(o)), posts = o.entrada.posts || [];
   return `<a href="#orcamentos" class="btn pequeno fantasma" style="margin-bottom:8px">‹ Orçamentos</a>
     <div class="linha"><h1>${X.esc(c.nome || 'Cliente a definir')}</h1>${seloEtapa(o.status)}</div>
     <p class="fraco" style="margin:2px 0 12px">Orçamento nº ${X.esc(o.numero)} · ${C.TIPOS[o.tipo]?.nome || ''}${o.data_servico ? ' · ' + R.dataBR(o.data_servico) : ''}</p>
@@ -236,6 +248,7 @@ function telaDetalhe(o) {
 
     <section class="cartao pilha"><h2>1. Mandar a proposta</h2>
       <p class="fraco" style="margin:0">O cliente vê o que está incluído e o valor final. As horas e a margem não aparecem.</p>
+      ${X.E.posts?.length || posts.length ? `<div class="insta-escolha">${postsDe(o).map((p) => `<img src="${X.esc(p.imagem || '')}" alt="${X.esc(p.legenda?.slice(0, 80) || 'Post do Instagram')}" referrerpolicy="no-referrer">`).join('')}<button type="button" class="btn pequeno" id="escolherPosts">${posts.length ? 'Trocar fotos' : 'Mostrar pratos do Instagram'}</button></div>` : ''}
       <div class="texto-modelo">${X.esc(msg)}</div>
       <div class="botoes"><button class="btn primario" id="pdfProposta">Proposta em PDF</button><button class="btn" id="copMsg">Copiar texto</button>
         ${tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Abrir no WhatsApp</a>` : ''}</div>
@@ -253,6 +266,29 @@ function telaDetalhe(o) {
 
     <section class="cartao pilha"><h2>3. Pagamento</h2>
       ${o.sinal_pago_em && !o.pago_em ? `<p style="margin:0">Falta receber <b>${R.moeda(o.valor - o.sinal_valor)}</b>.</p>` : ''}${o.pago_em ? `<p style="margin:0">Pago em <b>${R.dataBR(o.pago_em)}</b>.</p>` : `<form id="fpago" class="linha" style="align-items:flex-end"><label class="campo" style="flex:1"><span>Data do pagamento</span><input type="date" name="pago_em" value="${R.hojeLocal()}" required></label><button class="btn primario">Marcar como pago</button></form>`}</section>`;
+}
+
+// ---------- pratos do Instagram na proposta ----------
+const MAX_POSTS = 4;
+/** O endereço das imagens vence, então vale sempre o post atual; o guardado só serve se ele saiu da lista. */
+const postsDe = (o) => (o.entrada.posts || []).map((g) => X.E.posts?.find((p) => p.id === g.id) || g);
+function linkDosPosts(o) {
+  const l = o.entrada.posts || []; if (!l.length) return '';
+  const naVitrine = X.E.config.pagina?.publicada && l.every((g) => X.E.posts?.some((p) => p.id === g.id && !p.oculto));
+  return naVitrine ? `${location.origin}${location.pathname.replace(/[^/]*$/, '')}chef.html#pratos=${l.map((p) => p.id).join(',')}` : l.map((p) => p.permalink).join('\n');
+}
+function escolherPosts(o, salvar) {
+  let sel = (o.entrada.posts || []).map((p) => p.id);
+  X.abrirDialogo(`<h2>Pratos para a proposta</h2><p class="fraco">Escolha até ${MAX_POSTS} posts para o cliente ver como ficam os seus pratos.</p>
+    <div class="insta-grade">${X.E.posts.map((p) => `<button type="button" data-post="${X.esc(p.id)}" aria-pressed="${sel.includes(p.id)}" aria-label="${X.esc(p.legenda.slice(0, 80) || 'Post sem legenda')}">${p.imagem ? `<img src="${X.esc(p.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<small>${X.esc(p.legenda.slice(0, 60))}</small>`}</button>`).join('')}</div>
+    <div class="acoes"><button class="btn fantasma" id="cancelar">Cancelar</button><button class="btn primario" id="usarPosts">Usar na proposta</button></div>`, (dl) => {
+    X.$('#cancelar', dl).onclick = X.fecharDialogo;
+    dl.querySelectorAll('[data-post]').forEach((b) => { b.onclick = () => {
+      const id = b.dataset.post; if (!sel.includes(id) && sel.length >= MAX_POSTS) return X.aviso(`Cabem ${MAX_POSTS}. Tire um para trocar.`, true);
+      sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]; b.setAttribute('aria-pressed', sel.includes(id));
+    }; });
+    X.$('#usarPosts', dl).onclick = () => { X.fecharDialogo(); salvar(sel.map((id) => { const p = X.E.posts.find((x) => x.id === id) || o.entrada.posts.find((x) => x.id === id); return { id, permalink: p.permalink, legenda: (p.legenda || '').slice(0, 120) }; })); };
+  });
 }
 
 /** Depois do sim: data do aceite, sinal e entrada na agenda. */
@@ -298,11 +334,12 @@ export function ligarOrcamentos(arg) {
     muda({ sinal_valor: v, sinal_pago_em: ev.target.data.value }, 'Sinal registrado');
   };
   const ts = $('#tirarSinal'); if (ts) ts.onclick = () => muda({ sinal_valor: null, sinal_pago_em: null }, 'Sinal desfeito');
+  const ep = $('#escolherPosts'); if (ep) ep.onclick = () => escolherPosts(o, (posts) => muda({ entrada: { ...o.entrada, posts } }, posts.length ? 'Pratos na proposta' : 'Proposta sem fotos'));
   const pa = $('#porAgenda'); if (pa) pa.onclick = () => X.novoTrabalho({ orcamento: o });
-  $('#copMsg').onclick = () => X.copiar(N.mensagemProposta(o));
+  $('#copMsg').onclick = () => X.copiar(N.mensagemProposta(o, linkDosPosts(o)));
   $('#pdfProposta').onclick = () => tenta(async () => {
     await X.carregaPdf();
-    const nome = N.nomePdf(o), arquivo = new File([await N.pdfProposta(o, X.E.config)], nome, { type: 'application/pdf' });
+    const nome = N.nomePdf(o), arquivo = new File([await N.pdfProposta(o, X.E.config, { posts: postsDe(o), link: linkDosPosts(o) })], nome, { type: 'application/pdf' });
     if (navigator.canShare?.({ files: [arquivo] })) { try { await navigator.share({ files: [arquivo], title: nome }); } catch (er) { if (er.name !== 'AbortError') throw er; } return; }
     const url = URL.createObjectURL(arquivo), a = document.createElement('a');
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -331,7 +368,7 @@ function ligarFormulario() {
   const limpar = $('#limpar'); if (limpar) limpar.onclick = () => { rascunho = null; X.render(); };
   fm.onsubmit = async (ev) => {
     ev.preventDefault(); lerFormulario(fm);
-    const { entrada: e, cliente, id, valorManual } = rascunho;
+    const { entrada: e, cliente, id, valorManual, pedido } = rascunho;
     const resultado = C.calculaOrcamento(e, valores());
     const valor = valorManual || resultado.justo;
     if (!(valor > 0)) return aviso('Preencha as horas ou os custos para calcular o preço.', true);
@@ -339,7 +376,9 @@ function ligarFormulario() {
     if (id) reg.id = id; else reg.status = 'rascunho';
     const bt = fm.querySelector('button.primario'); bt.disabled = true;
     try {
-      await tenta(async () => { const salvo = await D.salvar('orcamentos', reg); rascunho = null; await X.recarregar(); location.hash = '#orcamentos/' + salvo.id; }, 'Orçamento salvo');
+      await tenta(async () => { const salvo = await D.salvar('orcamentos', reg); rascunho = null;
+        if (pedido) try { await D.salvar('pedidos', { id: pedido, status: 'atendido', orcamento_id: salvo.id }); } catch (er) { console.error(er); } // o orçamento já está salvo
+        await X.recarregar(); location.hash = '#orcamentos/' + salvo.id; }, 'Orçamento salvo');
     } catch { bt.disabled = false; }
   };
 }

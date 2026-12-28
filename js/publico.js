@@ -14,9 +14,14 @@ export async function chama(funcao, corpo = {}) {
   } catch (e) { throw e.name === 'AbortError' || e instanceof TypeError ? new Error('Sem conexão. Verifique a internet e tente de novo.') : e; } finally { clearTimeout(t); }
 }
 // Só para testes no aparelho, sem banco.
-function modoLocal(funcao, { p_token, p_resposta }) {
+function modoLocal(funcao, { p_token, p_resposta, p_pedido }) {
   const d = JSON.parse(localStorage.getItem(CHAVE) || '{}');
-  if (funcao === 'pagina_chef') { const p = d.configuracao?.pagina; return p?.publicada ? { ...p, fotos: d.fotos_pagina || [] } : null; }
+  if (funcao === 'pagina_chef') { const p = d.configuracao?.pagina; return p?.publicada ? { ...p, pedidos: true, posts: (d.instagram_posts || []).filter((x) => !x.oculto) } : null; }
+  if (funcao === 'pedir_orcamento') {
+    const { nome, whatsapp, tipo, data, pessoas, cidade, alergias, mensagem } = p_pedido;
+    d.pedidos = [{ id: String(Date.now()), nome, whatsapp, tipo, data_evento: data || null, pessoas: Number(pessoas) || null, dados: { cidade, alergias, mensagem }, status: 'novo', criado_em: new Date().toISOString() }, ...(d.pedidos || [])];
+    localStorage.setItem(CHAVE, JSON.stringify(d)); return true;
+  }
   const c = (d.cardapios || []).find((x) => x.token === p_token && x.status !== 'cancelado');
   if (funcao === 'ver_cardapio') return c || null;
   if (c?.status !== 'enviado') throw new Error('Este link já foi respondido ou não vale mais.');
