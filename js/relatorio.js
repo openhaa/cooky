@@ -130,11 +130,11 @@ export async function gerarPdf(f, cfg, reembolsos, info = {}) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 16;
-  const roxo = [64, 30, 80], lilas = [201, 169, 232], cinza = [90, 90, 100];
+  const roxo = [59, 25, 84], jeans = [91, 127, 166], cinza = [80, 80, 92];
 
   try {
-    const logo = await imagemDataUrl('assets/logo-roxo.png');
-    doc.addImage(logo, 'PNG', M, 10, 42, 28.4);
+    const logo = await imagemDataUrl('assets/lenita-logo.png');
+    doc.addImage(logo, 'PNG', M, 10, 42, 28.7);
   } catch { /* segue sem logo */ }
 
   doc.setTextColor(...roxo);
@@ -147,7 +147,7 @@ export async function gerarPdf(f, cfg, reembolsos, info = {}) {
   doc.text([`Contratada: ${k.nome || 'Lenita Santos Nogueira'}${k.cnpj ? ' · CNPJ ' + k.cnpj : ''}`,
     `Contratante: ${cfg.contratante.nome || ''}${cfg.contratante.cpf ? ' · CPF ' + cfg.contratante.cpf : ''}`], W - M, 31, { align: 'right' });
 
-  doc.setDrawColor(...lilas); doc.setLineWidth(0.6); doc.line(M, 42, W - M, 42);
+  doc.setDrawColor(...jeans); doc.setLineWidth(0.6); doc.line(M, 42, W - M, 42);
 
   // Quadro resumo
   const resumo = [
@@ -165,7 +165,7 @@ export async function gerarPdf(f, cfg, reembolsos, info = {}) {
     body: resumo, styles: { fontSize: 10, cellPadding: 1.8, textColor: [40, 30, 50] },
     columnStyles: { 0: { cellWidth: 95 }, 1: { halign: 'right', fontStyle: 'bold' } },
     didParseCell: (d) => {
-      if (d.row.index === resumo.length - 1) { d.cell.styles.fillColor = [243, 236, 250]; d.cell.styles.textColor = roxo; d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = 11.5; }
+      if (d.row.index === resumo.length - 1) { d.cell.styles.fillColor = [238, 232, 246]; d.cell.styles.textColor = roxo; d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = 11.5; }
     },
   });
 
@@ -181,10 +181,10 @@ export async function gerarPdf(f, cfg, reembolsos, info = {}) {
     head: [['Data', 'Dia', 'Entrada', 'Intervalo', 'Saída', 'Horas', 'Observação']],
     body: corpo,
     foot: [['Total', '', '', '', '', minParaHHMM(f.minPeriodo), '']],
-    styles: { fontSize: 9, cellPadding: 1.6, lineColor: [225, 215, 235], lineWidth: 0.1 },
+    styles: { fontSize: 9, cellPadding: 1.6, lineColor: [216, 222, 230], lineWidth: 0.1 },
     headStyles: { fillColor: roxo, textColor: 255 },
-    footStyles: { fillColor: [243, 236, 250], textColor: roxo, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [250, 247, 253] },
+    footStyles: { fillColor: [238, 232, 246], textColor: roxo, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [246, 248, 251] },
     columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 18 }, 2: { halign: 'center' }, 3: { halign: 'center', cellWidth: 26 }, 4: { halign: 'center' }, 5: { halign: 'right', fontStyle: 'bold' }, 6: { cellWidth: 50 } },
   });
 
@@ -197,7 +197,7 @@ export async function gerarPdf(f, cfg, reembolsos, info = {}) {
       head: [['Data', 'Tipo', 'Descrição', 'Valor']],
       body: reembolsos.map((r) => [dataBR(r.data), r.tipo === 'insumos' ? 'Insumos' : 'Deslocamento', r.descricao || '', moeda(r.valor)]),
       foot: [['Total', '', '', moeda(total)]],
-      styles: { fontSize: 9, cellPadding: 1.6 }, headStyles: { fillColor: roxo }, footStyles: { fillColor: [243, 236, 250], textColor: roxo },
+      styles: { fontSize: 9, cellPadding: 1.6 }, headStyles: { fillColor: roxo }, footStyles: { fillColor: [238, 232, 246], textColor: roxo },
       columnStyles: { 3: { halign: 'right' } },
     });
   }
