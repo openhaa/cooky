@@ -7,7 +7,7 @@ let X, busca = '';
 export const prepararClientes = (u) => { X = u; };
 const acha = (id) => X.E.clientes.find((c) => c.id === id);
 const CONTATO = ['documento', 'whatsapp', 'email', 'cep', 'municipio', 'endereco'];
-const valorDe = (s) => { const t = String(s ?? '').trim(); const v = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(v) && v > 0 ? R.centavos(v) : null; };
+const valorDe = (s) => { const v = R.leNumero(s); return Number.isFinite(v) && v > 0 ? R.centavos(v) : null; };
 export const campo = (esc, rot, nome, valor, { tipo = 'text', extra = '', dica = '' } = {}) => `<label class="campo"><span>${rot}</span><input type="${tipo}" name="${nome}" value="${esc(valor ?? '')}" ${extra}>${dica ? `<small class="fraco">${dica}</small>` : ''}</label>`;
 export const area = (esc, rot, nome, valor, dica = '') => `<label class="campo"><span>${rot}</span><textarea name="${nome}" placeholder="${esc(dica)}">${esc(valor ?? '')}</textarea></label>`;
 const marcas = (esc, nome, titulo, opcoes, atuais = []) => `<fieldset><legend>${titulo}</legend><div class="chips">${opcoes.map(([k, n]) => `<label class="chip"><input type="checkbox" name="${nome}" value="${esc(k)}" ${atuais.includes(k) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></fieldset>`;

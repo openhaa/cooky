@@ -13,7 +13,7 @@ const seloEtapa = (s) => `<span class="selo ${s === 'pago' ? 'ok' : s === 'recus
 const valores = () => ({ ...C.VALORES_PADRAO, ...(X.E.config.orcamento || {}) });
 const lista = () => X.E.orcamentos || [];
 const acha = (id) => lista().find((o) => o.id === id);
-const num = (s) => { const t = String(s ?? '').trim(); const v = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(v) && v > 0 ? v : 0; };
+const num = (s) => { const v = R.leNumero(s); return Number.isFinite(v) && v > 0 ? v : 0; };
 const txt = (v) => (v ? String(v).replace('.', ',') : '');
 const plural = (q, u) => `${q} ${u}${q === 1 ? '' : 's'}`;
 
