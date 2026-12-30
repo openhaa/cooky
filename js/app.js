@@ -66,16 +66,24 @@ function abrirDialogo(html, aoMontar) {
   tutorial.dialogo(dlg);
 }
 const fecharDialogo = () => dlg.open && dlg.close();
-dlg.addEventListener('click', (e) => { if (e.target === dlg) fecharDialogo(); });
+// Toque fora fecha só o que não tem nada para preencher: num formulário, perderia o que foi digitado.
+dlg.addEventListener('click', (e) => { if (e.target === dlg && !dlg.querySelector('form')) fecharDialogo(); });
 
 const tutorial = criaTutorial({ D, esc, aviso });
 
 function confirmar(titulo, texto, rotulo = 'Confirmar', perigo = false) {
+  const antes = dlg.open && dlg.querySelector('form') ? [...dlg.childNodes] : null; // formulário que fez a pergunta
   return new Promise((ok) => {
+    let respondido = false;
+    const responde = (sim) => {
+      if (respondido) return; respondido = true;
+      if (!sim && antes) { dlg.replaceChildren(...antes); if (!dlg.open) dlg.showModal(); } else fecharDialogo(); // desistiu: volta com tudo preenchido
+      ok(sim);
+    };
     abrirDialogo(`<h2>${esc(titulo)}</h2><p class="mudo">${texto}</p>
       <div class="acoes"><button class="btn fantasma" data-r="0">Cancelar</button><button class="btn ${perigo ? 'perigo' : 'primario'}" data-r="1">${esc(rotulo)}</button></div>`, (d) => {
-      d.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => { fecharDialogo(); ok(b.dataset.r === '1'); });
-      d.addEventListener('close', () => ok(false), { once: true });
+      d.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => responde(b.dataset.r === '1'));
+      d.addEventListener('close', () => responde(false), { once: true });
     });
   });
 }
@@ -145,14 +153,18 @@ function atualizaMenus(rota) {
   const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota);
 }
 
+let digitando = false; // formulário da tela com algo ainda não salvo
+app.addEventListener('input', (e) => { if (e.target.closest('form')) digitando = true; });
 async function render() {
   const rota = rotaAtual();
   const telas = { inicio: telaInicio, horas: telaHoras, receitas: receitas.tela, reembolsos: telaReembolsos, fechamento: telaFechamento, orcamentos: telaOrcamentos, agenda: telaAgenda, clientes: telaClientes, financeiro: telaFinanceiro, pagina: telaPagina, ajustes: telaAjustes };
+  digitando = false;
   const fn = telas[rota.nome] || telaInicio;
   app.innerHTML = casca(fn(rota.arg), rota.nome in telas ? rota.nome : 'inicio');
   const bm = $('#abrirMais'); if (bm) bm.onclick = () => abrirMais(rota.nome);
   $('#comoUsar').onclick = () => tutorial.reverTela(rota.nome, rota.arg);
   ligar[rota.nome]?.(rota.arg);
+  app.querySelectorAll('li.clicavel:not([tabindex])').forEach((li) => { li.tabIndex = 0; li.onkeydown = (ev) => { if (ev.key === 'Enter' && ev.target === li) li.click(); }; });
   tutorial.tela(rota.nome, rota.arg);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -208,7 +220,7 @@ function telaInicio() {
       <div class="linha"><h2>Período de ${esc(per.nome)}</h2><a class="btn pequeno fantasma" href="#horas">Ver horas</a></div>
       <p class="fraco" style="margin:2px 0 12px">${R.dataBR(per.inicio)} a ${R.dataBR(per.fim)}</p>
       <div class="grade-3">
-        <div class="metrica"><div class="rotulo">Horas</div><div class="valor">${R.minParaHHMM(f.minPeriodo)}</div><div class="sub">${f.dias} dias</div></div>
+        <div class="metrica"><div class="rotulo">Horas</div><div class="valor">${R.minParaHHMM(f.minPeriodo)}</div><div class="sub">${f.dias} ${f.dias === 1 ? 'dia' : 'dias'}</div></div>
         <div class="metrica"><div class="rotulo">Nota do mês</div><div class="valor">${R.moeda(f.valorNota)}</div><div class="sub">${f.fechaTrimestre ? 'inclui excedente' : 'mínimo contratual'}</div></div>
         <div class="metrica"><div class="rotulo">Emitir NFS-e</div><div class="valor">${R.dataCurta(P.datasPagamento(f).emissaoNota)}</div><div class="sub">1º dia útil</div></div>
       </div>
@@ -357,7 +369,7 @@ function telaHoras() {
     <div class="linha" style="margin-bottom:12px"><h1>Horas</h1>${fechado ? '<span class="selo ok">período fechado</span>' : ''}</div>
     ${html}
     <section class="cartao">
-      <div class="linha"><span class="mudo">${lancs.length} lançamentos</span><span class="num" style="font-size:1.3rem;font-weight:700">${R.minParaHHMM(total)}</span></div>
+      <div class="linha"><span class="mudo">${lancs.length} ${lancs.length === 1 ? 'lançamento' : 'lançamentos'}</span><span class="num" style="font-size:1.3rem;font-weight:700">${R.minParaHHMM(total)}</span></div>
     </section>
     <section class="cartao">
       ${lancs.length ? `<ul class="lista">${lancs.map(itemLanc).join('')}</ul>` : '<div class="vazio"><img src="assets/lenita-ilustracao.png" alt="">Nenhuma hora lançada neste período.</div>'}
@@ -445,9 +457,11 @@ function formLancamento(l) {
       const r = ler();
       if (periodoFechado(r.data)) return aviso('Essa data está num período fechado. Reabra o período antes.', true);
       if (r.data < E.config.inicioContrato) return aviso(`A data é anterior ao início do contrato (${R.dataBR(E.config.inicioContrato)}).`, true);
-      if (r.saida && R.paraMin(r.saida) < R.paraMin(r.entrada) &&
-        !(await confirmar('Passou da meia-noite?', `A saída (${r.saida}) é menor que a entrada (${r.entrada}). Considerar que terminou no dia seguinte?`, 'Sim, salvar'))) return;
       if ((r.intervalo_inicio && !r.intervalo_fim && r.saida) || (!r.intervalo_inicio && r.intervalo_fim)) return aviso('Preencha início e fim do intervalo.', true);
+      const viraNoite = r.saida && R.paraMin(r.saida) < R.paraMin(r.entrada), repetidos = R.horariosRepetidos(r, E.lancamentos);
+      const duvidas = [viraNoite ? `A saída (${esc(r.saida)}) é menor que a entrada (${esc(r.entrada)}). Considerar que terminou no dia seguinte?` : '',
+        repetidos.length ? `Neste dia já existe ${repetidos.map((x) => `${esc(x.entrada)} – ${esc(x.saida)}`).join(' e ')}. As horas em comum seriam contadas duas vezes. Salvar mesmo assim?` : ''].filter(Boolean);
+      if (duvidas.length && !(await confirmar(repetidos.length ? 'Horário repetido?' : 'Passou da meia-noite?', duvidas.join('<br><br>'), 'Sim, salvar'))) return;
       await tenta(async () => { await D.salvar('lancamentos', r); fecharDialogo(); await recarregar(); render(); }, 'Lançamento salvo');
     };
     const ex = $('#excluir', d);
@@ -500,7 +514,7 @@ function formDespesa(x) {
     fm.onsubmit = async (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(fm));
-      const valor = Number(String(fd.valor).replace(/\./g, '').replace(',', '.'));
+      const valor = R.leNumero(fd.valor);
       if (!(valor > 0)) return aviso('Informe um valor válido.', true);
       const r = { data: fd.data, tipo: fd.tipo, descricao: fd.descricao.trim(), valor: R.centavos(valor) };
       if (!novo) r.id = x.id;
@@ -763,11 +777,12 @@ function telaAjustes() {
     <p class="fraco" style="margin:0">Para instalar no iPhone: abra no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
   </section>`;
 }
-const numBR = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'));
+const numBR = R.leNumero;
 ligar.ajustes = () => {
   $('#fcfg').onsubmit = async (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
+    try { await tenta(recarregar); } catch { return; } // parte da configuração mais nova, para não desfazer o que o outro mudou
     const c = structuredClone(E.config);
     c.valorHora = numBR(v.valorHora); c.horasMinimasMes = Number(v.horasMinimasMes); c.limiteTrimestreHoras = Number(v.limiteTrimestreHoras);
     c.inicioContrato = v.inicioContrato; c.fimPrimeiroPeriodo = v.fimPrimeiroPeriodo; c.fimPrimeiroTrimestre = v.fimPrimeiroTrimestre;
@@ -953,7 +968,7 @@ D.aoMudarSessao((evento) => {
   if (evento === 'SIGNED_OUT') { tutorial.parar(); telaLogin(); }
 });
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && E.usuario && !dlg.open) { try { await recarregar(); render(); } catch { /* sem rede */ } }
+  if (document.visibilityState === 'visible' && E.usuario && !dlg.open && !digitando) { try { await recarregar(); if (!dlg.open && !digitando) render(); } catch { /* sem rede */ } }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 iniciarSessao();

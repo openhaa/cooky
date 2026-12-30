@@ -28,4 +28,15 @@ assert.equal(R.porExtenso(7000.80), 'sete mil reais e oitenta centavos');
 assert.equal(R.porExtenso(7584.20), 'sete mil quinhentos e oitenta e quatro reais e vinte centavos');
 assert.equal(R.porExtenso(1100), 'mil e cem reais');
 assert.equal(R.valorHoraEm('2027-11-01', {...cfg, reajustes:[{aPartirDe:'2027-10-27', valorHora:61}]}), 61);
+// números digitados com vírgula, com ponto e com milhar
+for (const [t, v] of [['12,50', 12.5], ['12.50', 12.5], ['58.34', 58.34], ['58,34', 58.34], ['1.500', 1500], ['1.500,00', 1500], ['1.234.567,89', 1234567.89], ['0.500', 0.5], ['120', 120]]) assert.equal(R.leNumero(t), v, t);
+for (const t of ['', null, 'abc']) assert.ok(Number.isNaN(R.leNumero(t)));
+// lançamentos do mesmo dia que se sobrepõem
+const dia = [{ id: 1, data: '2026-12-01', entrada: '08:00', saida: '12:00' }, { id: 2, data: '2026-12-01', entrada: '20:00', saida: '01:00' }, { id: 3, data: '2026-12-01', entrada: '14:00', saida: null }];
+const bate = (entrada, saida, extra = {}) => R.horariosRepetidos({ data: '2026-12-01', entrada, saida, ...extra }, dia).map((x) => x.id);
+assert.deepEqual(bate('08:00', '12:00'), [1]);
+assert.deepEqual(bate('12:00', '20:00'), []);
+assert.deepEqual(bate('23:00', '02:00'), [2]);
+assert.deepEqual(bate('09:00', '10:00', { id: 1 }), []);
+assert.deepEqual(bate('09:00', '10:00', { data: '2026-12-02' }), []);
 console.log('ok');

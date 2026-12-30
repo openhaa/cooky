@@ -50,6 +50,20 @@ export function minutosDoLancamento(l) {
   return Math.max(0, total);
 }
 
+/** Lançamentos do mesmo dia cujo horário bate com o deste (só os que já têm saída). */
+export function horariosRepetidos(l, lista) {
+  const faixa = (x) => { const e = paraMin(x.entrada), s = paraMin(x.saida); return e == null || s == null ? null : [e, s < e ? s + 24 * 60 : s]; };
+  const a = faixa(l); if (!a) return [];
+  return lista.filter((x) => { const b = x.id !== l.id && x.data === l.data && faixa(x); return b && a[0] < b[1] && b[0] < a[1]; });
+}
+
+/** Número digitado: aceita 12,50, 12.50, 1.500 e 1.500,00. Vazio ou texto vira NaN. */
+export function leNumero(s) {
+  const t = String(s ?? '').trim();
+  if (!t) return NaN;
+  return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t);
+}
+
 export function somaMinutos(lancs) {
   return lancs.reduce((t, l) => t + minutosDoLancamento(l), 0);
 }
